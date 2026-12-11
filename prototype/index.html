@@ -393,7 +393,7 @@ function startDive() {
   for (const id of ['hud', 'dash', 'hint']) $(id).style.display = id === 'hud' ? 'block' : 'block';
   $('hint').style.display = matchMedia('(pointer:coarse)').matches ? 'block' : 'none';
   setTimeout(() => { $('hint').style.display = 'none'; }, 6000);
-  toast('Dive! Bring the fish back to the boat rope');
+  toast('Dive, Temel! Bring the fish back to the boat rope');
 }
 function endDive(blackout) {
   state = 'harbour';
@@ -423,7 +423,7 @@ function showHarbour(res) {
   const card = $('harbourCard');
   let html;
   if (!res) {
-    html = `<h1>Pixel Fishing</h1><p class="sub">Prototype · a dive off a Black Sea village</p>
+    html = `<h1>Pixel Fishing</h1><p class="sub">Prototype · Temel dives off a Black Sea village</p>
       <ul class="how"><li>Drag on the lower left of the screen to swim (WASD or arrows on a keyboard).</li>
       <li>Tap a fish to fire your harpoon (click on desktop). Space or the Dash button gives a burst of speed.</li>
       <li>Every kg you carry slows you down and burns more air. Over 80% of your bag you start to sink.</li>
@@ -434,8 +434,8 @@ function showHarbour(res) {
     for (const f of res.kept) { const gk = f.key + (f.shiny ? '*' : ''); const g = groups[gk] || (groups[gk] = { n: 0, kg: 0, val: 0, t: f.t, shiny: f.shiny }); g.n++; g.kg += f.kg; g.val += f.val; }
     const rows = Object.values(groups).map(g => `<tr><td>${g.n} × ${g.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(g))} <span class="sub">(${esc(g.t.en)})</span></td><td class="n">${g.kg.toFixed(1)} kg</td><td class="n coins">${g.val} c</td></tr>`).join('');
     const total = haulVal(res.kept);
-    html = `<h2>${res.blackout ? 'You blacked out' : 'Back on the boat'}</h2>
-      <p class="sub">${res.blackout ? `The crew pulled you up. ${res.lost} fish slipped away, you kept half the haul by value.` : `Max depth ${Math.round(D.maxDepth)} m · ${Math.round(D.time)} s underwater`}</p>
+    html = `<h2>${res.blackout ? 'Temel blacked out' : 'Temel is back on the boat'}</h2>
+      <p class="sub">${res.blackout ? `The crew pulled Temel up. ${res.lost} fish slipped away, you kept half the haul by value.` : `Max depth ${Math.round(D.maxDepth)} m · ${Math.round(D.time)} s underwater`}</p>
       ${rows ? `<table>${rows}<tr><td><b>Total</b></td><td></td><td class="n coins">${total} c</td></tr></table>` : '<p>No fish this time.</p>'}`;
     if (total > 0) { save.coins += total; persist(); html += `<p>Sold at the harbour for <span class="coins">${total} c</span>.</p>`; }
   }
