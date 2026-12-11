@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pixel Fishing prototype</title>
+<meta name="claude:search" content="A playable prototype of a 2.5D pixel-art diving game set off a Black Sea village. Swim down, harpoon fish such as anchovy, bluefish and turbot, and get back to the boat before your air runs out, while every catch adds weight that slows you down. Sell the haul and upgrade your bag, tank and lamp between dives. Works with touch or keyboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade game, short sessions
+   IDEA: a diver's wrist computer laid over a pixel sea
+   PICTURE: the full-screen low-res 3D scene
+   COLOUR: Black Sea navy-teal water, brass #f2b84b, coral alert #ff6b57, foam #f4efe3
+   TYPE: Pixelify Sans throughout; LAYOUT: full-bleed canvas, HUD on the edges, panels centred */
+:root{color-scheme:dark;--ink:#f4efe3;--brass:#f2b84b;--coral:#ff6b57;--air:#7fd4ff;--panel:rgba(6,28,38,.92)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#06202b;color:var(--ink);font:16px/1.4 'Pixelify Sans',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(120,0,0,.75));opacity:0;transition:opacity .3s}
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:none}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.bars{display:grid;gap:8px;width:min(46vw,280px)}
+.lab{display:flex;justify-content:space-between;font-size:14px;text-shadow:0 2px 0 #000}
+.bar{height:14px;background:rgba(0,0,0,.5);border:2px solid var(--ink);position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--air)}
+.bar.w i{background:var(--brass)}
+.bar b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.stats{text-align:right;font-size:15px;text-shadow:0 2px 0 #000;display:grid;gap:4px;justify-items:end}
+.stats .big{font-size:28px;font-weight:600;line-height:1}
+button{font:inherit;color:#1b1206;background:var(--brass);border:0;border-bottom:4px solid #a8701c;padding:10px 16px;min-height:44px;cursor:pointer;pointer-events:auto}
+button:active{transform:translateY(2px);border-bottom-width:2px}
+button:disabled{background:#6d6a62;border-color:#4a4843;color:#2b2a27;cursor:default}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+#bagBtn{margin-top:6px}
+#dash{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;display:none;font-size:15px}
+#stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border:3px solid rgba(244,239,227,.5);border-radius:50%;display:none;pointer-events:none}
+#knob{position:absolute;left:35px;top:35px;width:44px;height:44px;border-radius:50%;background:rgba(244,239,227,.7)}
+#hint{position:fixed;left:16px;bottom:max(20px,env(safe-area-inset-bottom));font-size:13px;opacity:.75;pointer-events:none;display:none;max-width:45vw}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-size:20px;font-weight:600;text-shadow:0 2px 0 #000,0 0 8px #000;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,12,18,.35)}
+.card{background:var(--panel);border:3px solid var(--ink);padding:20px;width:min(440px,100%);max-height:100%;overflow:auto;box-shadow:0 8px 0 rgba(0,0,0,.4)}
+.card h1{font-size:34px;line-height:1.05;margin:0 0 4px;color:var(--brass)}
+.card h2{font-size:22px;margin:0 0 8px}
+.card p{margin:6px 0 12px;font-size:15px}
+.sub{opacity:.75;font-size:14px}
+ul.how{margin:8px 0 14px;padding-left:20px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
+td{padding:6px 4px;border-bottom:1px solid rgba(244,239,227,.2)}
+td.n{text-align:right;white-space:nowrap}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(244,239,227,.2)}
+.up small{display:block;opacity:.75}
+.coins{color:var(--brass);font-weight:600}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.actions button{flex:1}
+@media (prefers-reduced-motion:reduce){#toast,#vig{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div>
+<div id="hud">
+  <div class="row">
+    <div class="bars">
+      <div><div class="lab"><span>Air</span><span id="airTxt">90 s</span></div><div class="bar" id="airBar"><i></i></div></div>
+      <div><div class="lab"><span>Load</span><span id="kgTxt">0 / 10 kg</span></div><div class="bar w" id="kgBar"><i></i><b style="left:50%"></b><b style="left:80%"></b></div></div>
+    </div>
+    <div class="stats">
+      <span class="big" id="depthTxt">0 m</span>
+      <span>Haul <span class="coins" id="haulTxt">0</span></span>
+      <button id="bagBtn" class="ghost">Bag</button>
+    </div>
+  </div>
+</div>
+<div id="hint">Drag here to swim. Tap a fish to fire.</div>
+<button id="dash">Dash</button>
+<div id="stick"><div id="knob"></div></div>
+<div id="toast"></div>
+<div class="modal" id="harbour"><div class="card" id="harbourCard"></div></div>
+<div class="modal" id="bag"><div class="card" id="bagCard"></div></div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+{
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ---------- Data ----------
+const FISH = {
+  hamsi:    { name: 'Hamsi', en: 'anchovy', kg: 0.2, val: 4, hp: 1, speed: 3.4, min: 2, max: 25, color: 0xa9c4d2, len: 0.7, count: 26 },
+  istavrit: { name: 'İstavrit', en: 'horse mackerel', kg: 0.6, val: 10, hp: 1, speed: 2.8, min: 8, max: 45, color: 0x86b0c0, len: 1.0, count: 12 },
+  lufer:    { name: 'Lüfer', en: 'bluefish', kg: 2.5, val: 40, hp: 1, speed: 4.4, min: 25, max: 70, color: 0x3f7fb0, len: 1.6, count: 7 },
+  kalkan:   { name: 'Kalkan', en: 'turbot', kg: 5, val: 110, hp: 2, speed: 1.3, min: 50, max: 200, color: 0x9a8560, len: 1.8, count: 5, bottom: true },
+};
+const UP = {
+  bag:  { label: 'Carry bag', vals: [10, 15, 22, 30, 40], cost: [0, 120, 300, 700, 1500], fmt: v => v + ' kg' },
+  tank: { label: 'Air tank', vals: [90, 120, 150, 180], cost: [0, 150, 400, 900], fmt: v => v + ' s of air' },
+  lamp: { label: 'Lamp', vals: ['Torch', 'Dive lamp', 'Floodlight', 'Deep beacon'], range: [8, 12, 16, 22], ang: [0.4, 0.5, 0.62, 0.75], cost: [0, 100, 350, 800], fmt: v => v },
+};
+let save = { coins: 0, bag: 0, tank: 0, lamp: 0, best: 0, dives: 0 };
+try { const s = JSON.parse(localStorage.getItem('pf-save') || 'null'); if (s) save = { ...save, ...s }; } catch (e) {}
+const persist = () => { try { localStorage.setItem('pf-save', JSON.stringify(save)); } catch (e) {} };
+const bagLimit = () => UP.bag.vals[save.bag];
+const tankMax = () => UP.tank.vals[save.tank];
+
+// ---------- Renderer ----------
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(1);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 220);
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  const px = Math.max(2, Math.round(Math.min(w, h) / 220));
+  renderer.setSize(Math.ceil(w / px), Math.ceil(h / px), false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const SHALLOW = new THREE.Color(0x2b93b4), MID = new THREE.Color(0x0f5168), DEEP = new THREE.Color(0x02121a);
+scene.fog = new THREE.Fog(SHALLOW.clone(), 6, 45);
+scene.background = SHALLOW.clone();
+const hemi = new THREE.HemisphereLight(0xd6f3ff, 0x123a44, 1.4); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0cc, 1.2); sun.position.set(10, 40, 12); scene.add(sun);
+const lamp = new THREE.SpotLight(0xfff0c0, 0, 12, 0.5, 0.45, 1); scene.add(lamp, lamp.target);
+const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const beam = new THREE.Mesh(new THREE.BufferGeometry(), beamMat); scene.add(beam);
+function buildBeam(range, ang) {
+  const g = new THREE.ConeGeometry(Math.tan(ang) * range * 0.8, range, 14, 1, true);
+  g.translate(0, -range / 2, 0); g.rotateZ(Math.PI / 2);
+  beam.geometry.dispose(); beam.geometry = g;
+}
+
+// ---------- World ----------
+const SEA_X = 58;
+// shallow reef on the village side (left), deepening to the open sea (right)
+const seabedY = x => -6 - Math.pow(clamp((x + 58) / 116, 0, 1), 1.3) * 94 + Math.sin(x * 0.35) * 1.2 + Math.sin(x * 0.11 + 1) * 2.2;
+const backY = (x, z) => seabedY(x) + (z < -1 ? (-1 - z) * 0.35 : 0);
+const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
+
+{ // seabed strip, rising behind the play plane for parallax
+  const g = new THREE.PlaneGeometry(136, 20, 136, 10); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i) - 6;
+    let y = backY(x, z) - 0.3;
+    y += Math.sin(x * 1.7 + z * 2.3) * 0.35;
+    p.setY(i, y); p.setZ(i, z);
+  }
+  g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g, lam(0xb59a68)));
+}
+const rockGeo = new THREE.DodecahedronGeometry(1, 0), rockMat = lam(0x5d6b66);
+for (let i = 0; i < 70; i++) {
+  const x = rand(-62, 62), z = Math.random() < 0.85 ? rand(-12, -1.5) : rand(1.5, 3), r = rand(0.5, z > 0 ? 0.9 : 2.4);
+  const m = new THREE.Mesh(rockGeo, rockMat);
+  m.scale.set(r, r * rand(0.6, 1.2), r); m.rotation.set(rand(0, 3), rand(0, 3), 0);
+  m.position.set(x, backY(x, z) + r * 0.3, z);
+  scene.add(m);
+}
+const kelp = [];
+const kelpGeo = new THREE.BoxGeometry(0.28, 1.6, 0.1), kelpMat = lam(0x3f7d3a);
+for (let i = 0; i < 46; i++) {
+  const x = rand(-10, 40), z = rand(-7, -0.6);
+  let parent = new THREE.Group(); parent.position.set(x, backY(x, z), z); scene.add(parent);
+  const root = parent, segs = 4 + Math.floor(rand(0, 6)), phase = rand(0, 6);
+  for (let s = 0; s < segs; s++) {
+    const seg = new THREE.Mesh(kelpGeo, kelpMat); seg.position.y = 0.8;
+    const pivot = new THREE.Group(); pivot.position.y = s === 0 ? 0 : 1.6; pivot.add(seg); parent.add(pivot);
+    kelp.push({ pivot, phase: phase + s * 0.5 }); parent = pivot;
+  }
+  root.userData.k = true;
+}
+{ // sunken boat at the far right
+  const x = 47, y = seabedY(x);
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(7, 2, 2.6), lam(0x5b3b28)); hull.position.set(x, y + 0.6, -4); hull.rotation.set(0.2, 0.3, -0.25); scene.add(hull);
+  const mast = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5, 0.25), lam(0x4a3020)); mast.position.set(x + 0.6, y + 2.6, -4); mast.rotation.z = -0.6; scene.add(mast);
+}
+{ // drifting particles ("marine snow") for a sense of motion
+  const n = 700, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[i * 3] = rand(-64, 64); pos[i * 3 + 1] = rand(-100, -0.5); pos[i * 3 + 2] = rand(-6, 4); }
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xd8eef2, size: 1, sizeAttenuation: false, transparent: true, opacity: 0.55 })));
+}
+// surface, sky and the village on the shore
+const surf = new THREE.Mesh(new THREE.PlaneGeometry(400, 80), new THREE.MeshBasicMaterial({ color: 0xa8e4f5, transparent: true, opacity: 0.55, side: THREE.DoubleSide, fog: false }));
+surf.rotation.x = Math.PI / 2; surf.position.y = 0.02; scene.add(surf);
+const flat = c => new THREE.MeshBasicMaterial({ color: c, fog: false });
+const sky = new THREE.Mesh(new THREE.PlaneGeometry(420, 70), flat(0xbfe6f5)); sky.position.set(0, 35.05, -45); scene.add(sky);
+const hill1 = new THREE.Mesh(new THREE.SphereGeometry(30, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), flat(0x3f7f4a)); hill1.scale.set(1.4, 0.5, 0.2); hill1.position.set(-26, 0.05, -44); scene.add(hill1);
+const hill2 = new THREE.Mesh(new THREE.SphereGeometry(24, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), flat(0x2f6a3e)); hill2.scale.set(1.3, 0.55, 0.2); hill2.position.set(18, 0.05, -43.5); scene.add(hill2);
+for (let i = 0; i < 9; i++) {
+  const hx = -40 + i * 4.2 + rand(-1, 1), hy = 3 + Math.sin(i * 0.9) * 2 + i * 0.4;
+  const house = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 0.2), flat(0xf3efe4)); house.position.set(hx, hy, -42); scene.add(house);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.1, 4), flat(0xc4532f)); roof.rotation.y = Math.PI / 4; roof.position.set(hx, hy + 1.4, -42); roof.scale.z = 0.15; scene.add(roof);
+}
+const boat = new THREE.Group();
+{
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.2, 2), lam(0xd9573b)); hull.position.y = 0.25; boat.add(hull);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.25, 2.05), lam(0xf4efe3)); trim.position.y = 0.8; boat.add(trim);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 1.5), lam(0xf4efe3)); cab.position.set(0.9, 1.4, 0); boat.add(cab);
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 6, 4), lam(0xe9d8a6)); rope.position.set(-1.9, -2.6, 0.2); boat.add(rope);
+  const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 4), lam(0xff6b57)); buoy.position.set(-1.9, -5.6, 0.2); boat.add(buoy);
+}
+scene.add(boat);
+
+// ---------- Diver ----------
+const diver = new THREE.Group(), diverBody = new THREE.Group(); diver.add(diverBody); scene.add(diver);
+{
+  const suit = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.9, 3, 8), lam(0xf2b84b, { emissive: 0x3a2400 })); suit.rotation.z = Math.PI / 2; diverBody.add(suit);
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.8, 8), lam(0x9aa5a8)); tank.rotation.z = Math.PI / 2; tank.position.set(-0.05, 0.3, 0); diverBody.add(tank);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), lam(0xe0a07a)); head.position.set(0.78, 0.08, 0); diverBody.add(head);
+  const mask = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.3), lam(0x6fe3ff, { emissive: 0x114455 })); mask.position.set(0.94, 0.12, 0); diverBody.add(mask);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.34), lam(0x222831)); fin.position.set(-0.85, 0, 0); diverBody.add(fin);
+  diverBody.userData.fin = fin;
+}
+const spear = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: 0xeeeeee })); spear.visible = false; scene.add(spear);
+const lineGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
+const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xe9d8a6 })); line.visible = false; scene.add(line);
+
+// ---------- Fish & jellyfish ----------
+const fishes = [], jellies = [];
+const tailGeo = new THREE.ConeGeometry(0.5, 0.6, 4), bodyGeo = new THREE.SphereGeometry(0.5, 8, 5);
+function makeFishMesh(t) {
+  const g = new THREE.Group(), mat = lam(t.color), L = t.len;
+  const body = new THREE.Mesh(bodyGeo, mat);
+  if (t.bottom) { body.scale.set(L, L * 0.75, 0.22); }
+  else { body.scale.set(L, L * 0.42, L * 0.28); }
+  g.add(body);
+  const tail = new THREE.Mesh(tailGeo, mat); tail.scale.set(L * 0.5, L * 0.5, L * 0.2); tail.rotation.z = Math.PI / 2; tail.position.x = -L * 0.62; g.add(tail);
+  const eye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: 0x111111 })); eye.position.set(L * 0.32, L * 0.06, L * 0.15 + 0.03); g.add(eye);
+  g.userData.tail = tail;
+  return g;
+}
+function spawnFish(key, far) {
+  const t = FISH[key];
+  for (let tries = 0; tries < 40; tries++) {
+    const x = rand(-SEA_X + 2, SEA_X - 2), floor = seabedY(x);
+    if (-floor < t.min + 2) continue;
+    if (far && Math.abs(x - D.x) < 14) continue;
+    const y = t.bottom ? floor + 0.5 : -rand(t.min, Math.min(t.max, -floor - 1));
+    const mesh = makeFishMesh(t); scene.add(mesh);
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    fishes.push({ key, t, mesh, x, y, vx: dir * t.speed * 0.4, vy: 0, hp: t.hp, stun: 0, wob: rand(0, 6), turn: rand(2, 6) });
+    return;
+  }
+}
+const jellyGeo = new THREE.SphereGeometry(0.5, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+const jellyMat = new THREE.MeshLambertMaterial({ color: 0xf08bd0, emissive: 0x6a1f55, transparent: true, opacity: 0.85, flatShading: true });
+function spawnJelly(far) {
+  for (let tries = 0; tries < 40; tries++) {
+    const x = rand(-SEA_X + 3, SEA_X - 3), floor = seabedY(x);
+    if (-floor < 16 || (far && Math.abs(x - D.x) < 14)) continue;
+    const m = new THREE.Mesh(jellyGeo, jellyMat); m.scale.set(1, 0.8, 1); scene.add(m);
+    jellies.push({ m, x, y: -rand(12, Math.min(60, -floor - 2)), ph: rand(0, 6) });
+    return;
+  }
+}
+
+// ---------- Game state ----------
+const D = { x: 0, y: -0.4, vx: 0, vy: 0, face: 1, air: 90, haul: [], started: false, dashCd: 0, sting: 0, maxDepth: 0, time: 0 };
+const H = { on: false, back: false, x: 0, y: 0, dx: 0, dy: 0, dist: 0, reload: 0 };
+let state = 'harbour';
+const input = { x: 0, y: 0 }, keys = {};
+const kg = () => D.haul.reduce((s, f) => s + f.kg, 0);
+const haulVal = list => list.reduce((s, f) => s + f.val, 0);
+
+function resetWorld() {
+  for (const f of fishes) scene.remove(f.mesh); fishes.length = 0;
+  for (const j of jellies) scene.remove(j.m); jellies.length = 0;
+  for (const k in FISH) for (let i = 0; i < FISH[k].count; i++) spawnFish(k, false);
+  for (let i = 0; i < 9; i++) spawnJelly(false);
+}
+function startDive() {
+  Object.assign(D, { x: -1.9, y: -0.6, vx: 0, vy: 0, face: 1, air: tankMax(), haul: [], started: false, dashCd: 0, sting: 0, maxDepth: 0, time: 0 });
+  H.on = false; spear.visible = line.visible = false;
+  const L = UP.lamp; lamp.distance = L.range[save.lamp]; lamp.angle = L.ang[save.lamp]; buildBeam(L.range[save.lamp], L.ang[save.lamp]);
+  resetWorld();
+  state = 'dive';
+  $('harbour').style.display = 'none';
+  for (const id of ['hud', 'dash', 'hint']) $(id).style.display = id === 'hud' ? 'block' : 'block';
+  $('hint').style.display = matchMedia('(pointer:coarse)').matches ? 'block' : 'none';
+  setTimeout(() => { $('hint').style.display = 'none'; }, 6000);
+  toast('Dive! Bring the fish back to the boat rope');
+}
+function endDive(blackout) {
+  state = 'harbour';
+  for (const id of ['hud', 'dash', 'hint', 'stick']) $(id).style.display = 'none';
+  $('vig').style.opacity = 0;
+  let kept = D.haul;
+  if (blackout) {
+    const total = haulVal(D.haul), pool = [...D.haul].sort(() => Math.random() - 0.5); kept = [];
+    let v = 0; for (const f of pool) { if (v >= total / 2) break; kept.push(f); v += f.val; }
+  }
+  save.dives++; save.best = Math.max(save.best, Math.round(D.maxDepth)); persist();
+  showHarbour({ blackout, kept, lost: D.haul.length - kept.length });
+}
+
+// ---------- UI ----------
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { t.style.opacity = 0; }, 1700); }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function shopHtml() {
+  return Object.entries(UP).map(([k, u]) => {
+    const lv = save[k], max = lv >= u.vals.length - 1, cost = max ? 0 : u.cost[lv + 1];
+    return `<div class="up"><div><b>${u.label}</b><small>${esc(u.fmt(u.vals[lv]))}${max ? ' · maxed' : ' → ' + esc(u.fmt(u.vals[lv + 1]))}</small></div>
+      <button data-up="${k}" ${max || save.coins < cost ? 'disabled' : ''}>${max ? 'Max' : cost + ' c'}</button></div>`;
+  }).join('');
+}
+function showHarbour(res) {
+  const card = $('harbourCard');
+  let html;
+  if (!res) {
+    html = `<h1>Pixel Fishing</h1><p class="sub">Prototype · a dive off a Black Sea village</p>
+      <ul class="how"><li>Drag on the lower left of the screen to swim (WASD or arrows on a keyboard).</li>
+      <li>Tap a fish to fire your harpoon (click on desktop). Space or the Dash button gives a burst of speed.</li>
+      <li>Every kg you carry slows you down and burns more air. Over 80% of your bag you start to sink.</li>
+      <li>Get back to the boat's rope to bank the haul. Black out and you keep only half of it.</li></ul>`;
+  } else {
+    const groups = {};
+    for (const f of res.kept) { const g = groups[f.key] || (groups[f.key] = { n: 0, kg: 0, val: 0, t: f.t }); g.n++; g.kg += f.kg; g.val += f.val; }
+    const rows = Object.values(groups).map(g => `<tr><td>${g.n} × ${esc(g.t.name)} <span class="sub">(${esc(g.t.en)})</span></td><td class="n">${g.kg.toFixed(1)} kg</td><td class="n coins">${g.val} c</td></tr>`).join('');
+    const total = haulVal(res.kept);
+    html = `<h2>${res.blackout ? 'You blacked out' : 'Back on the boat'}</h2>
+      <p class="sub">${res.blackout ? `The crew pulled you up. ${res.lost} fish slipped away, you kept half the haul by value.` : `Max depth ${Math.round(D.maxDepth)} m · ${Math.round(D.time)} s underwater`}</p>
+      ${rows ? `<table>${rows}<tr><td><b>Total</b></td><td></td><td class="n coins">${total} c</td></tr></table>` : '<p>No fish this time.</p>'}`;
+    if (total > 0) { save.coins += total; persist(); html += `<p>Sold at the harbour for <span class="coins">${total} c</span>.</p>`; }
+  }
+  card.innerHTML = html + `<h2 style="margin-top:14px">Gear <span class="coins" style="float:right">${save.coins} c</span></h2>${shopHtml()}
+    <div class="actions"><button id="go">${save.dives ? 'Dive again' : 'Start diving'}</button></div>
+    <p class="sub">Best depth ${save.best} m · ${save.dives} dives</p>`;
+  $('harbour').style.display = 'flex';
+  card.querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.up, u = UP[k], cost = u.cost[save[k] + 1];
+    if (save.coins >= cost) { save.coins -= cost; save[k]++; persist(); refreshShop(); }
+  }));
+  $('go').addEventListener('click', startDive);
+}
+function refreshShop() { showHarbour(null); }
+function showBag() {
+  if (state !== 'dive') return;
+  state = 'bag';
+  const card = $('bagCard');
+  const render = () => {
+    const rows = D.haul.map((f, i) => `<tr><td>${esc(f.t.name)} <span class="sub">(${esc(f.t.en)})</span></td><td class="n">${f.kg} kg</td><td class="n coins">${f.val} c</td><td class="n"><button class="ghost" data-rel="${i}">Release</button></td></tr>`).join('');
+    card.innerHTML = `<h2>Bag · ${kg().toFixed(1)} / ${bagLimit()} kg</h2><p class="sub">Release a fish to free up weight. The dive is paused.</p>
+      ${rows ? `<table>${rows}</table>` : '<p>Empty.</p>'}<div class="actions"><button id="closeBag">Back to the dive</button></div>`;
+    card.querySelectorAll('[data-rel]').forEach(b => b.addEventListener('click', () => { D.haul.splice(+b.dataset.rel, 1); render(); }));
+    $('closeBag').addEventListener('click', () => { $('bag').style.display = 'none'; state = 'dive'; });
+  };
+  render();
+  $('bag').style.display = 'flex';
+}
+$('bagBtn').addEventListener('click', showBag);
+
+// ---------- Input ----------
+const stick = { id: null, ox: 0, oy: 0 };
+const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  if (state !== 'dive') return;
+  const touch = e.pointerType !== 'mouse';
+  if (touch && stick.id === null && e.clientX < innerWidth * 0.5 && e.clientY > innerHeight * 0.35) {
+    stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY;
+    const s = $('stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.style.display = 'block';
+    $('hint').style.display = 'none';
+    return;
+  }
+  ray.setFromCamera({ x: e.clientX / innerWidth * 2 - 1, y: -(e.clientY / innerHeight * 2 - 1) }, camera);
+  if (ray.ray.intersectPlane(plane, hit)) fire(hit.x, hit.y);
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId !== stick.id) return;
+  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const m = Math.hypot(dx, dy), R = 55;
+  if (m > R) { dx *= R / m; dy *= R / m; }
+  input.x = dx / R; input.y = -dy / R;
+  $('knob').style.transform = `translate(${dx}px,${dy}px)`;
+});
+const endStick = e => { if (e.pointerId !== stick.id) return; stick.id = null; input.x = input.y = 0; $('stick').style.display = 'none'; $('knob').style.transform = ''; };
+addEventListener('pointerup', endStick); addEventListener('pointercancel', endStick);
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') { dash(); e.preventDefault(); } if (e.code === 'KeyB' || e.code === 'Tab') { e.preventDefault(); state === 'dive' ? showBag() : null; } });
+addEventListener('keyup', e => { keys[e.code] = false; });
+$('dash').addEventListener('pointerdown', e => { e.stopPropagation(); dash(); });
+
+function fire(tx, ty) {
+  if (H.on || H.reload > 0) return;
+  let dx = tx - D.x, dy = ty - D.y; const m = Math.hypot(dx, dy);
+  if (m < 0.3) { dx = D.face; dy = 0; } else { dx /= m; dy /= m; }
+  D.face = dx < 0 ? -1 : 1;
+  Object.assign(H, { on: true, back: false, x: D.x + dx * 0.6, y: D.y + dy * 0.6, dx, dy, dist: 0 });
+  spear.visible = line.visible = true;
+}
+function dash() {
+  if (state !== 'dive' || D.dashCd > 0) return;
+  const m = Math.hypot(input.x, input.y) || 1, dx = input.x ? input.x / m : D.face, dy = input.y / m;
+  const mul = loadTier().speed;
+  D.vx += dx * 9 * mul; D.vy += dy * 9 * mul; D.air -= 2; D.dashCd = 1.2;
+}
+function loadTier() {
+  const l = kg() / bagLimit();
+  return l < 0.5 ? { speed: 1, air: 1, sink: 0, lift: 1 } : l < 0.8 ? { speed: 0.85, air: 1.25, sink: 0, lift: 0.8 } : { speed: 0.65, air: 1.5, sink: 0.7, lift: 0.65 };
+}
+
+// ---------- Update ----------
+function update(dt, t) {
+  D.time += dt;
+  let ix = input.x, iy = input.y;
+  if (keys.KeyA || keys.ArrowLeft) ix = -1; if (keys.KeyD || keys.ArrowRight) ix = 1;
+  if (keys.KeyW || keys.ArrowUp) iy = 1; if (keys.KeyS || keys.ArrowDown) iy = -1;
+  const im = Math.hypot(ix, iy); if (im > 1) { ix /= im; iy /= im; }
+  const tier = loadTier(), max = 5.2 * tier.speed;
+  let tvx = ix * max, tvy = iy * max * (iy > 0 ? tier.lift : 1);
+  if (tier.sink && im < 0.1) tvy = -tier.sink;
+  const k = Math.min(1, dt * 2.6);
+  D.vx += (tvx - D.vx) * k; D.vy += (tvy - D.vy) * k;
+  D.x = clamp(D.x + D.vx * dt, -SEA_X, SEA_X);
+  D.y += D.vy * dt;
+  const floor = seabedY(D.x) + 0.5;
+  if (D.y < floor) { D.y = floor; D.vy = Math.max(0, D.vy); }
+  if (D.y > -0.35) { D.y = -0.35; D.vy = Math.min(0, D.vy); }
+  if (Math.abs(ix) > 0.1 && !H.on) D.face = ix < 0 ? -1 : 1;
+  D.dashCd = Math.max(0, D.dashCd - dt); D.sting = Math.max(0, D.sting - dt); H.reload = Math.max(0, H.reload - dt);
+  const depth = -D.y; D.maxDepth = Math.max(D.maxDepth, depth);
+  if (depth > 2.5) D.started = true;
+  if (depth < 0.8) D.air = Math.min(tankMax(), D.air + 25 * dt);
+  else D.air -= dt * tier.air * (1 + depth / 120) * (im > 0.1 ? 1 : 0.85);
+  if (D.started && depth < 1.3 && Math.abs(D.x + 1.9) < 2.6) return endDive(false);
+  if (D.air <= 0) return endDive(true);
+
+  // harpoon
+  if (H.on) {
+    if (!H.back) {
+      const s = 26 * dt; H.x += H.dx * s; H.y += H.dy * s; H.dist += s;
+      for (const f of fishes) {
+        if (Math.hypot(f.x - H.x, f.y - H.y) < f.t.len * 0.55 + 0.3) { hitFish(f); H.back = true; break; }
+      }
+      if (H.dist > 10 || H.y > 0 || H.y < seabedY(H.x)) H.back = true;
+    } else {
+      const dx = D.x - H.x, dy = D.y - H.y, m = Math.hypot(dx, dy), s = 40 * dt;
+      if (m < s + 0.3) { H.on = false; H.reload = 0.25; spear.visible = line.visible = false; }
+      else { H.x += dx / m * s; H.y += dy / m * s; }
+    }
+  }
+  // fish
+  for (let i = fishes.length - 1; i >= 0; i--) {
+    const f = fishes[i], tt = f.t;
+    f.stun = Math.max(0, f.stun - dt);
+    const dx = f.x - D.x, dy = f.y - D.y, dist = Math.hypot(dx, dy);
+    let tvx = Math.sign(f.vx || 1) * tt.speed * 0.4, tvy = Math.sin(t * 0.7 + f.wob) * 0.3;
+    f.turn -= dt; if (f.turn < 0) { f.turn = rand(2, 7); if (Math.random() < 0.4) tvx = -tvx; f.vx = tvx * 0.5; }
+    if (dist < 3.5 && !f.stun) { tvx = Math.sign(dx || 1) * tt.speed; tvy = Math.sign(dy || 1) * tt.speed * 0.5; }
+    if (f.stun) { tvx *= 0.15; tvy *= 0.15; }
+    const fk = Math.min(1, dt * 2);
+    f.vx += (tvx - f.vx) * fk; f.vy += (tvy - f.vy) * fk;
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    if (f.x < -SEA_X || f.x > SEA_X) { f.x = clamp(f.x, -SEA_X, SEA_X); f.vx = -f.vx; }
+    const fl = seabedY(f.x);
+    if (tt.bottom) f.y = Math.max(fl + 0.5, Math.min(f.y, fl + 2));
+    else f.y = clamp(f.y, Math.max(-tt.max, fl + 0.8), Math.min(-tt.min, -0.8));
+    f.mesh.position.set(f.x, f.y, 0);
+    f.mesh.rotation.y = f.vx < 0 ? Math.PI : 0;
+    f.mesh.userData.tail.rotation.y = Math.sin(t * (f.stun ? 3 : 12) + f.wob) * 0.5;
+  }
+  // jellyfish
+  for (const j of jellies) {
+    j.y += Math.sin(t * 0.8 + j.ph) * 0.4 * dt; j.x += Math.cos(t * 0.3 + j.ph) * 0.2 * dt;
+    j.m.position.set(j.x, j.y, 0); j.m.scale.y = 0.8 + Math.sin(t * 3 + j.ph) * 0.15;
+    if (!D.sting && Math.hypot(j.x - D.x, j.y - D.y) < 0.9) {
+      D.air -= 8; D.sting = 1.5; const dx = D.x - j.x, dy = D.y - j.y, m = Math.hypot(dx, dy) || 1;
+      D.vx = dx / m * 7; D.vy = dy / m * 7; toast('Stung! −8 s air');
+    }
+  }
+}
+function hitFish(f) {
+  f.hp--;
+  if (f.hp > 0) { f.stun = 1.4; toast(`${f.t.name} is stunned, hit it again`); return; }
+  if (kg() + f.t.kg > bagLimit() + 1e-6) { f.hp = f.t.hp; f.stun = 0; toast('Too heavy! Open the bag to release a fish'); return; }
+  D.haul.push({ key: f.key, t: f.t, kg: f.t.kg, val: f.t.val });
+  scene.remove(f.mesh); fishes.splice(fishes.indexOf(f), 1);
+  toast(`+ ${f.t.name} · ${f.t.kg} kg`);
+  setTimeout(() => { if (state === 'dive' || state === 'bag') spawnFish(f.key, true); }, 4000);
+}
+
+// ---------- Visuals ----------
+const fogCol = new THREE.Color(), camPos = new THREE.Vector3(0, -2, 16);
+function visuals(dt, t) {
+  const inDive = state !== 'harbour';
+  const fx = inDive ? D.x : -1.9, fy = inDive ? D.y : -0.5;
+  // diver
+  diver.position.set(fx, fy + (inDive ? 0 : Math.sin(t * 1.5) * 0.1), 0);
+  diver.rotation.y = D.face < 0 ? Math.PI : 0;
+  diverBody.rotation.z = inDive ? clamp(Math.atan2(D.vy, Math.abs(D.vx) + 0.5) * 0.6, -0.7, 0.7) : 0;
+  diverBody.userData.fin.rotation.z = Math.sin(t * (Math.hypot(D.vx, D.vy) > 0.5 ? 12 : 3)) * 0.4;
+  for (const k of kelp) k.pivot.rotation.z = Math.sin(t * 0.9 + k.phase) * 0.12;
+  boat.position.set(0, Math.sin(t * 1.2) * 0.12, 0); boat.rotation.z = Math.sin(t * 0.9) * 0.03;
+  // camera
+  const portrait = camera.aspect < 1, ty = Math.min(fy + 0.5, inDive ? 2 : 1.5), tz = inDive ? (portrait ? 19 : 13) : (portrait ? 17 : 12);
+  camPos.x += (fx - camPos.x) * Math.min(1, dt * 3.5); camPos.y += (ty - camPos.y) * Math.min(1, dt * 3.5); camPos.z += (tz - camPos.z) * Math.min(1, dt * 2);
+  camera.position.copy(camPos); camera.lookAt(camPos.x, camPos.y - 0.6, 0);
+  // depth lighting
+  const d = clamp(-fy / 100, 0, 1);
+  const camUnder = camera.position.y < 0;
+  fogCol.copy(SHALLOW).lerp(MID, smooth(0, 0.25, d)).lerp(DEEP, smooth(0.2, 0.6, d));
+  scene.fog.color.copy(fogCol); scene.background.copy(camUnder ? fogCol : new THREE.Color(0xbfe6f5));
+  scene.fog.near = lerp(6, 2, d); scene.fog.far = lerp(48, 16, smooth(0, 0.7, d));
+  hemi.intensity = lerp(1.4, 0.05, smooth(0.1, 0.45, d));
+  sun.intensity = lerp(1.2, 0, smooth(0, 0.35, d));
+  lamp.intensity = inDive ? lerp(0, 14, smooth(0.08, 0.3, d)) : 0;
+  lamp.position.set(fx + D.face * 0.6, fy + 0.15, 0.6);
+  lamp.target.position.set(fx + D.face * 6, fy + clamp(D.vy, -3, 3) * 0.6 - 0.3, 0);
+  beam.position.copy(lamp.position); beam.position.z = 0;
+  beam.rotation.z = Math.atan2(lamp.target.position.y - lamp.position.y, lamp.target.position.x - lamp.position.x);
+  beamMat.opacity = inDive ? 0.07 * smooth(0.15, 0.4, d) : 0; beam.visible = beamMat.opacity > 0.005;
+  // harpoon
+  if (H.on) {
+    spear.position.set(H.x, H.y, 0); spear.rotation.z = Math.atan2(H.dy, H.dx);
+    const a = lineGeo.attributes.position; a.setXYZ(0, D.x, D.y, 0); a.setXYZ(1, H.x, H.y, 0); a.needsUpdate = true;
+  }
+  if (inDive) hud();
+}
+function hud() {
+  const am = tankMax(), a = clamp(D.air / am, 0, 1), w = kg(), lim = bagLimit();
+  const ai = $('airBar').firstElementChild; ai.style.width = a * 100 + '%'; ai.style.background = a < 0.2 ? 'var(--coral)' : 'var(--air)';
+  $('airTxt').textContent = Math.max(0, Math.ceil(D.air)) + ' s';
+  const wi = $('kgBar').firstElementChild; wi.style.width = clamp(w / lim, 0, 1) * 100 + '%'; wi.style.background = w / lim >= 0.8 ? 'var(--coral)' : 'var(--brass)';
+  $('kgTxt').textContent = `${w.toFixed(1)} / ${lim} kg`;
+  $('depthTxt').textContent = Math.round(-D.y) + ' m';
+  $('haulTxt').textContent = haulVal(D.haul) + ' c';
+  $('vig').style.opacity = a < 0.2 ? 0.4 + Math.sin(performance.now() / 160) * 0.3 : 0;
+}
+
+// ---------- Loop ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
+  if (state === 'dive') update(dt, t);
+  visuals(dt, t);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+resetWorld();
+showHarbour(null);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# Pixel Fishing
+
+A 2.5D mobile diving game set off a Black Sea village. Dive, harpoon fish and get back to the boat before your air runs out, while every catch adds weight that slows you down and burns more air. Sell the haul and upgrade your gear between short dives.
+
+Built with three.js, targeting Android (packaged later with Capacitor).
+
+## Prototype
+
+`prototype/index.html` is a single-file web build that tests the core dive loop:
+
+- Air and carry weight, with slowdown tiers at 50% and 80% load and slow sinking above 80%
+- Four fish (hamsi, istavrit, lüfer, kalkan), stinging jellyfish
+- Bag with fish release, lamp beam in the dark, medium blackout penalty (keep half the haul by value)
+- Sell on the boat, upgrade bag, tank and lamp (saved in localStorage)
+
+Run it by opening the file through any static server, for example `npx serve prototype`. Controls: drag on the lower left to swim and tap to fire on touch screens; WASD, click and Space on a keyboard.
+
+Design doc: https://claude.ai/artifact/61hzJAUPfXakne94cnSCh6
