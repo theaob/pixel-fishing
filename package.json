@@ -1,0 +1,19 @@
+{
+  "name": "pixel-fishing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "2.5D diving game prototype (three.js + Capacitor for Android)",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "android:sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/core": "9.1.1",
+    "three": "0.160.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1"
+  }
+}
