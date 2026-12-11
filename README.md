@@ -16,3 +16,19 @@ Built with three.js, targeting Android (packaged later with Capacitor).
 Run it by opening the file through any static server, for example `npx serve prototype`. Controls: drag on the lower left to swim and tap to fire on touch screens; WASD, click and Space on a keyboard.
 
 Design doc: https://claude.ai/artifact/61hzJAUPfXakne94cnSCh6
+
+## Android build
+
+The app is packaged with [Capacitor](https://capacitorjs.com/). `npm run build` copies the prototype into `www/` with a local copy of three.js so the app works offline.
+
+Every push to `main` and every pull request runs the **Android build** GitHub Actions workflow, which produces a debug APK. Download it from the run's **Artifacts** section (`pixel-fishing-debug-apk`), unzip it and install `app-debug.apk` on your phone (allow installing from unknown sources).
+
+To build locally (Node 24+, JDK 21, Android SDK):
+
+```sh
+npm ci
+npm run build
+npx cap add android   # first time only
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
