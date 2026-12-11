@@ -21,7 +21,12 @@ Design doc: https://claude.ai/artifact/61hzJAUPfXakne94cnSCh6
 
 The app is packaged with [Capacitor](https://capacitorjs.com/). `npm run build` copies the prototype into `www/` with a local copy of three.js so the app works offline.
 
-Every push to `main` and every pull request runs the **Android build** GitHub Actions workflow, which produces a debug APK. Download it from the run's **Artifacts** section (`pixel-fishing-debug-apk`), unzip it and install `app-debug.apk` on your phone (allow installing from unknown sources).
+Every push to `main` and every pull request runs the **Android build** GitHub Actions workflow, which produces two separate artifacts named after the game and the version in `package.json`:
+
+- `PixelFishing-v<version>-debug-apk`: unzip and install `PixelFishing-v<version>-debug.apk` on your phone (allow installing from unknown sources).
+- `PixelFishing-v<version>-unsigned-aab`: the release App Bundle for Google Play. It still needs signing with an upload key before it can go to the Play Console.
+
+`versionCode` is the CI run number, so every build counts as newer.
 
 To build locally (Node 24+, JDK 21, Android SDK):
 
