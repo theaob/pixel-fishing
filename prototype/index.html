@@ -441,8 +441,9 @@ function showBag() {
   state = 'bag';
   const card = $('bagCard');
   const render = () => {
+    D.haul.sort((a, b) => b.val - a.val || b.kg - a.kg); // most valuable first, heavier first on ties
     const rows = D.haul.map((f, i) => `<tr><td>${esc(f.t.name)} <span class="sub">(${esc(f.t.en)})</span></td><td class="n">${f.kg} kg</td><td class="n coins">${f.val} c</td><td class="n"><button class="ghost" data-rel="${i}">Release</button></td></tr>`).join('');
-    card.innerHTML = `<h2>Bag · ${kg().toFixed(1)} / ${bagLimit()} kg</h2><p class="sub">Release a fish to free up weight. The dive is paused.</p>
+    card.innerHTML = `<h2>Bag · ${kg().toFixed(1)} / ${bagLimit()} kg</h2><p class="sub">Sorted by price, most valuable first. Release a fish to free up weight. The dive is paused.</p>
       ${rows ? `<table>${rows}</table>` : '<p>Empty.</p>'}<div class="actions"><button id="closeBag">Back to the dive</button></div>`;
     card.querySelectorAll('[data-rel]').forEach(b => b.addEventListener('click', () => { D.haul.splice(+b.dataset.rel, 1); render(); }));
     $('closeBag').addEventListener('click', () => { $('bag').style.display = 'none'; state = 'dive'; });
