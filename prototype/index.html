@@ -106,13 +106,15 @@ const UP = {
   harpoon: { label: 'Harpoon', vals: ['Spring spear', 'Pneumatic gun', 'Long gun'], range: [7, 10, 13], cost: [0, 140, 450], fmt: v => v + ' · ' + UP.harpoon.range[UP.harpoon.vals.indexOf(v)] + ' m' },
   bag:  { label: 'Carry bag', vals: [10, 15, 22, 30, 40], cost: [0, 120, 300, 700, 1500], fmt: v => v + ' kg' },
   tank: { label: 'Air tank', vals: [90, 120, 150, 180], cost: [0, 150, 400, 900], fmt: v => v + ' s of air' },
+  suit: { label: 'Wetsuit', vals: ['Basic suit', 'Thermal suit', 'Pressure suit', 'Deep suit'], depth: [30, 55, 80, 110], cost: [0, 180, 450, 950], fmt: v => v + ' · ' + UP.suit.depth[UP.suit.vals.indexOf(v)] + ' m' },
   lamp: { label: 'Lamp', vals: ['Torch', 'Dive lamp', 'Floodlight', 'Deep beacon'], range: [8, 12, 16, 22], ang: [0.4, 0.5, 0.62, 0.75], cost: [0, 100, 350, 800], fmt: v => v },
 };
-let save = { coins: 0, harpoon: 0, bag: 0, tank: 0, lamp: 0, best: 0, dives: 0 };
+let save = { coins: 0, suit: 0, harpoon: 0, bag: 0, tank: 0, lamp: 0, best: 0, dives: 0 };
 try { const s = JSON.parse(localStorage.getItem('pf-save') || 'null'); if (s) save = { ...save, ...s }; } catch (e) {}
 const persist = () => { try { localStorage.setItem('pf-save', JSON.stringify(save)); } catch (e) {} };
 const bagLimit = () => UP.bag.vals[save.bag];
 const tankMax = () => UP.tank.vals[save.tank];
+const suitDepth = () => UP.suit.depth[save.suit];
 
 // ---------- Renderer ----------
 const canvas = $('c');
@@ -256,6 +258,10 @@ const ringMat = new THREE.MeshBasicMaterial({ color: 0xf4efe3, transparent: true
 const ring = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 48), ringMat); scene.add(ring);
 const harpoonRange = () => UP.harpoon.range[save.harpoon];
 let ringFlash = 0;
+// red dashed line showing the wetsuit's depth limit, shown when Temel gets near it
+const limitLine = new THREE.Group();
+for (let i = -20; i <= 20; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xff6b57, fog: false })); d.position.x = i * 1.2; limitLine.add(d); }
+scene.add(limitLine);
 
 // ---------- Fish & jellyfish ----------
 const fishes = [], jellies = [];
@@ -340,7 +346,11 @@ function spawnFish(key, far) {
     const y = t.bottom ? floor + 0.5 : -rand(t.min, Math.min(t.max, -floor - 1));
     const mesh = makeFishMesh(t, key); scene.add(mesh);
     const dir = Math.random() < 0.5 ? -1 : 1;
-    fishes.push({ key, t, mesh, x, y, vx: dir * t.speed * 0.4, vy: 0, hp: t.hp, stun: 0, wob: rand(0, 6), turn: rand(2, 6) });
+    // each fish gets its own weight (60% to 150% of the species average, skewed small); price scales with weight, size with its cube root
+    const mul = 0.6 + Math.pow(Math.random(), 1.6) * 0.9, kg = Math.max(0.05, Math.round(t.kg * mul * (t.kg < 1 ? 20 : 10)) / (t.kg < 1 ? 20 : 10));
+    const size = Math.cbrt(kg / t.kg); mesh.scale.multiplyScalar(size);
+    const shiny = Math.random() < SHINY_CHANCE; // rare golden variant, sells for SHINY_MULT times more
+    fishes.push({ key, t, mesh, x, y, kg, shiny, val: Math.max(1, Math.round(t.val * kg / t.kg * (shiny ? SHINY_MULT : 1))), size, vx: dir * t.speed * 0.4, vy: 0, hp: t.hp, stun: 0, wob: rand(0, 6), turn: rand(2, 6) });
     return;
   }
 }
@@ -359,9 +369,12 @@ function spawnJelly(far) {
 // ---------- Game state ----------
 const D = { x: 0, y: -0.4, vx: 0, vy: 0, face: 1, air: 90, haul: [], started: false, dashCd: 0, sting: 0, maxDepth: 0, time: 0 };
 const H = { on: false, back: false, x: 0, y: 0, dx: 0, dy: 0, dist: 0, reload: 0 };
-let state = 'harbour', edgeWarn = 0, lastEdge = 0;
+let state = 'harbour', edgeWarn = 0, lastEdge = 0, pressureWarned = 0;
 const input = { x: 0, y: 0 }, keys = {};
 const kg = () => D.haul.reduce((s, f) => s + f.kg, 0);
+const SHINY_CHANCE = 0.05, SHINY_MULT = 3, GOLD = new THREE.Color(0xffc93c);
+const fishName = f => (f.shiny ? 'Shiny ' : '') + f.t.name;
+const fmtKg = v => (v < 1 ? v.toFixed(2) : v.toFixed(1)) + ' kg';
 const haulVal = list => list.reduce((s, f) => s + f.val, 0);
 
 function resetWorld() {
@@ -414,11 +427,12 @@ function showHarbour(res) {
       <ul class="how"><li>Drag on the lower left of the screen to swim (WASD or arrows on a keyboard).</li>
       <li>Tap a fish to fire your harpoon (click on desktop). Space or the Dash button gives a burst of speed.</li>
       <li>Every kg you carry slows you down and burns more air. Over 80% of your bag you start to sink.</li>
+      <li>Your wetsuit sets how deep you can go. Upgrade it to reach deeper, richer water.</li>
       <li>Get back to the boat's rope to bank the haul. Black out and you keep only half of it.</li></ul>`;
   } else {
     const groups = {};
-    for (const f of res.kept) { const g = groups[f.key] || (groups[f.key] = { n: 0, kg: 0, val: 0, t: f.t }); g.n++; g.kg += f.kg; g.val += f.val; }
-    const rows = Object.values(groups).map(g => `<tr><td>${g.n} × ${esc(g.t.name)} <span class="sub">(${esc(g.t.en)})</span></td><td class="n">${g.kg.toFixed(1)} kg</td><td class="n coins">${g.val} c</td></tr>`).join('');
+    for (const f of res.kept) { const gk = f.key + (f.shiny ? '*' : ''); const g = groups[gk] || (groups[gk] = { n: 0, kg: 0, val: 0, t: f.t, shiny: f.shiny }); g.n++; g.kg += f.kg; g.val += f.val; }
+    const rows = Object.values(groups).map(g => `<tr><td>${g.n} × ${g.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(g))} <span class="sub">(${esc(g.t.en)})</span></td><td class="n">${g.kg.toFixed(1)} kg</td><td class="n coins">${g.val} c</td></tr>`).join('');
     const total = haulVal(res.kept);
     html = `<h2>${res.blackout ? 'You blacked out' : 'Back on the boat'}</h2>
       <p class="sub">${res.blackout ? `The crew pulled you up. ${res.lost} fish slipped away, you kept half the haul by value.` : `Max depth ${Math.round(D.maxDepth)} m · ${Math.round(D.time)} s underwater`}</p>
@@ -441,8 +455,9 @@ function showBag() {
   state = 'bag';
   const card = $('bagCard');
   const render = () => {
-    const rows = D.haul.map((f, i) => `<tr><td>${esc(f.t.name)} <span class="sub">(${esc(f.t.en)})</span></td><td class="n">${f.kg} kg</td><td class="n coins">${f.val} c</td><td class="n"><button class="ghost" data-rel="${i}">Release</button></td></tr>`).join('');
-    card.innerHTML = `<h2>Bag · ${kg().toFixed(1)} / ${bagLimit()} kg</h2><p class="sub">Release a fish to free up weight. The dive is paused.</p>
+    D.haul.sort((a, b) => b.val - a.val || b.kg - a.kg); // most valuable first, heavier first on ties
+    const rows = D.haul.map((f, i) => `<tr><td>${f.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(f))} <span class="sub">(${esc(f.t.en)})</span></td><td class="n">${fmtKg(f.kg)}</td><td class="n coins">${f.val} c</td><td class="n"><button class="ghost" data-rel="${i}">Release</button></td></tr>`).join('');
+    card.innerHTML = `<h2>Bag · ${kg().toFixed(1)} / ${bagLimit()} kg</h2><p class="sub">Sorted by price, most valuable first. Release a fish to free up weight. The dive is paused.</p>
       ${rows ? `<table>${rows}</table>` : '<p>Empty.</p>'}<div class="actions"><button id="closeBag">Back to the dive</button></div>`;
     card.querySelectorAll('[data-rel]').forEach(b => b.addEventListener('click', () => { D.haul.splice(+b.dataset.rel, 1); render(); }));
     $('closeBag').addEventListener('click', () => { $('bag').style.display = 'none'; state = 'dive'; });
@@ -523,6 +538,10 @@ function update(dt, t) {
   D.y += D.vy * dt;
   const floor = seabedY(D.x) + 0.5;
   if (D.y < floor) { D.y = floor; D.vy = Math.max(0, D.vy); }
+  // the wetsuit sets how deep Temel can go: below its rating the pressure pushes back up
+  const lim = -suitDepth();
+  if (D.y < lim) { D.y = lim; D.vy = Math.max(0.5, D.vy); if (!pressureWarned) { toast(`Pressure! ${UP.suit.vals[save.suit]} is rated to ${suitDepth()} m`); pressureWarned = 1.5; } }
+  pressureWarned = Math.max(0, pressureWarned - dt);
   if (D.y > -0.35) { D.y = -0.35; D.vy = Math.min(0, D.vy); }
   if (Math.abs(ix) > 0.1 && !H.on) D.face = ix < 0 ? -1 : 1;
   D.dashCd = Math.max(0, D.dashCd - dt); D.sting = Math.max(0, D.sting - dt); H.reload = Math.max(0, H.reload - dt);
@@ -538,7 +557,7 @@ function update(dt, t) {
     if (!H.back) {
       const s = 26 * dt; H.x += H.dx * s; H.y += H.dy * s; H.dist += s;
       for (const f of fishes) {
-        if (Math.hypot(f.x - H.x, f.y - H.y) < f.t.len * 0.55 + 0.3) { hitFish(f); H.back = true; break; }
+        if (Math.hypot(f.x - H.x, f.y - H.y) < f.t.len * f.size * 0.55 + 0.3) { hitFish(f); H.back = true; break; }
       }
       if (H.dist > harpoonRange() || H.y > 0 || H.y < seabedY(H.x)) H.back = true;
     } else {
@@ -580,10 +599,10 @@ function update(dt, t) {
 function hitFish(f) {
   f.hp--;
   if (f.hp > 0) { f.stun = 1.4; toast(`${f.t.name} is stunned, hit it again`); return; }
-  if (kg() + f.t.kg > bagLimit() + 1e-6) { f.hp = f.t.hp; f.stun = 0; toast('Too heavy! Open the bag to release a fish'); return; }
-  D.haul.push({ key: f.key, t: f.t, kg: f.t.kg, val: f.t.val });
+  if (kg() + f.kg > bagLimit() + 1e-6) { f.hp = f.t.hp; f.stun = 0; toast('Too heavy! Open the bag to release a fish'); return; }
+  D.haul.push({ key: f.key, t: f.t, kg: f.kg, val: f.val, shiny: f.shiny });
   scene.remove(f.mesh); fishes.splice(fishes.indexOf(f), 1);
-  toast(`+ ${f.t.name} · ${f.t.kg} kg`);
+  toast(`${f.shiny ? '★ ' : '+ '}${fishName(f)} · ${fmtKg(f.kg)} · ${f.val} c`);
   setTimeout(() => { if (state === 'dive' || state === 'bag') spawnFish(f.key, true); }, 4000);
 }
 
@@ -629,6 +648,7 @@ function visuals(dt, t) {
   ring.position.set(fx, fy, 0.02); ring.scale.setScalar(harpoonRange());
   ringFlash = Math.max(0, ringFlash - dt * 1.5);
   ringMat.opacity = inDive ? 0.07 + ringFlash * 0.35 : 0;
+  limitLine.position.set(fx, -suitDepth(), 0.1); limitLine.visible = inDive && -fy > suitDepth() - 12;
   if (inDive) hud();
 }
 // Fish inside the lamp cone glow, so the lamp always reveals them even where scene lighting is near zero
@@ -643,6 +663,7 @@ function revealFish(fx, fy, dark) {
       if (cos > Math.cos(ang) || dist < 1.6) k = dark * (1 - dist / range) * 0.8;
     }
     m.emissive.copy(f.mesh.userData.base).multiplyScalar(k);
+    if (f.shiny) { const g = 0.45 + Math.sin(performance.now() / 180 + f.wob) * 0.25; m.emissive.r += GOLD.r * g; m.emissive.g += GOLD.g * g; m.emissive.b += GOLD.b * g; }
   }
 }
 const boatPt = new THREE.Vector3();
