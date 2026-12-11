@@ -216,16 +216,17 @@ for (let i = 0; i < 46; i++) {
   scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xd8eef2, size: 1, sizeAttenuation: false, transparent: true, opacity: 0.55 })));
 }
 // surface, sky and the village on the shore
-const surf = new THREE.Mesh(new THREE.PlaneGeometry(400, 80), new THREE.MeshBasicMaterial({ color: 0xa8e4f5, transparent: true, opacity: 0.55, side: THREE.DoubleSide, fog: false }));
+const surf = new THREE.Mesh(new THREE.PlaneGeometry(400, 80), new THREE.MeshBasicMaterial({ color: 0xa8e4f5, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
 surf.rotation.x = Math.PI / 2; surf.position.y = 0.02; scene.add(surf);
 const flat = c => new THREE.MeshBasicMaterial({ color: c, fog: false });
-const sky = new THREE.Mesh(new THREE.PlaneGeometry(420, 70), flat(0xbfe6f5)); sky.position.set(0, 35.05, -45); scene.add(sky);
-const hill1 = new THREE.Mesh(new THREE.SphereGeometry(30, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), flat(0x3f7f4a)); hill1.scale.set(1.4, 0.5, 0.2); hill1.position.set(-26, 0.05, -44); scene.add(hill1);
-const hill2 = new THREE.Mesh(new THREE.SphereGeometry(24, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), flat(0x2f6a3e)); hill2.scale.set(1.3, 0.55, 0.2); hill2.position.set(18, 0.05, -43.5); scene.add(hill2);
+const aboveWater = [];
+const sky = new THREE.Mesh(new THREE.PlaneGeometry(420, 70), flat(0xbfe6f5)); sky.position.set(0, 35.05, -45); scene.add(sky); aboveWater.push(sky);
+const hill1 = new THREE.Mesh(new THREE.SphereGeometry(30, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), flat(0x3f7f4a)); hill1.scale.set(1.4, 0.5, 0.2); hill1.position.set(-26, 0.05, -44); scene.add(hill1); aboveWater.push(hill1);
+const hill2 = new THREE.Mesh(new THREE.SphereGeometry(24, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), flat(0x2f6a3e)); hill2.scale.set(1.3, 0.55, 0.2); hill2.position.set(18, 0.05, -43.5); scene.add(hill2); aboveWater.push(hill2);
 for (let i = 0; i < 9; i++) {
   const hx = -40 + i * 4.2 + rand(-1, 1), hy = 3 + Math.sin(i * 0.9) * 2 + i * 0.4;
-  const house = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 0.2), flat(0xf3efe4)); house.position.set(hx, hy, -42); scene.add(house);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.1, 4), flat(0xc4532f)); roof.rotation.y = Math.PI / 4; roof.position.set(hx, hy + 1.4, -42); roof.scale.z = 0.15; scene.add(roof);
+  const house = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 0.2), flat(0xf3efe4)); house.position.set(hx, hy, -42); scene.add(house); aboveWater.push(house);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.1, 4), flat(0xc4532f)); roof.rotation.y = Math.PI / 4; roof.position.set(hx, hy + 1.4, -42); roof.scale.z = 0.15; scene.add(roof); aboveWater.push(roof);
 }
 const boat = new THREE.Group();
 {
@@ -455,6 +456,10 @@ $('bagBtn').addEventListener('click', showBag);
 const stick = { id: null, ox: 0, oy: 0 };
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+// Some in-app browsers and webviews ignore CSS touch-action and scroll or zoom the page instead of
+// delivering moves to the joystick: block those default gestures on the game surface.
+for (const ev of ['touchstart', 'touchmove']) canvas.addEventListener(ev, e => { if (state === 'dive') e.preventDefault(); }, { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   if (state !== 'dive') return;
   const touch = e.pointerType !== 'mouse';
@@ -603,6 +608,8 @@ function visuals(dt, t) {
   const camUnder = camera.position.y < 0;
   fogCol.copy(SHALLOW).lerp(MID, smooth(0, 0.25, d)).lerp(DEEP, smooth(0.2, 0.6, d));
   scene.fog.color.copy(fogCol); scene.background.copy(camUnder ? fogCol : new THREE.Color(0xbfe6f5));
+  for (const m of aboveWater) m.visible = !camUnder; // underwater, the surface reads as a bright ceiling, not a view of the shore
+  surf.material.opacity = camUnder ? 0.9 : 0.55;
   scene.fog.near = lerp(6, 2, d); scene.fog.far = lerp(48, 16, smooth(0, 0.7, d));
   hemi.intensity = lerp(1.4, 0.05, smooth(0.1, 0.45, d));
   sun.intensity = lerp(1.2, 0, smooth(0, 0.35, d));
