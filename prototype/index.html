@@ -340,7 +340,10 @@ function spawnFish(key, far) {
     const y = t.bottom ? floor + 0.5 : -rand(t.min, Math.min(t.max, -floor - 1));
     const mesh = makeFishMesh(t, key); scene.add(mesh);
     const dir = Math.random() < 0.5 ? -1 : 1;
-    fishes.push({ key, t, mesh, x, y, vx: dir * t.speed * 0.4, vy: 0, hp: t.hp, stun: 0, wob: rand(0, 6), turn: rand(2, 6) });
+    // each fish gets its own weight (60% to 150% of the species average, skewed small); price scales with weight, size with its cube root
+    const mul = 0.6 + Math.pow(Math.random(), 1.6) * 0.9, kg = Math.max(0.05, Math.round(t.kg * mul * (t.kg < 1 ? 20 : 10)) / (t.kg < 1 ? 20 : 10));
+    const size = Math.cbrt(kg / t.kg); mesh.scale.multiplyScalar(size);
+    fishes.push({ key, t, mesh, x, y, kg, val: Math.max(1, Math.round(t.val * kg / t.kg)), size, vx: dir * t.speed * 0.4, vy: 0, hp: t.hp, stun: 0, wob: rand(0, 6), turn: rand(2, 6) });
     return;
   }
 }
@@ -362,6 +365,7 @@ const H = { on: false, back: false, x: 0, y: 0, dx: 0, dy: 0, dist: 0, reload: 0
 let state = 'harbour', edgeWarn = 0, lastEdge = 0;
 const input = { x: 0, y: 0 }, keys = {};
 const kg = () => D.haul.reduce((s, f) => s + f.kg, 0);
+const fmtKg = v => (v < 1 ? v.toFixed(2) : v.toFixed(1)) + ' kg';
 const haulVal = list => list.reduce((s, f) => s + f.val, 0);
 
 function resetWorld() {
@@ -442,7 +446,7 @@ function showBag() {
   const card = $('bagCard');
   const render = () => {
     D.haul.sort((a, b) => b.val - a.val || b.kg - a.kg); // most valuable first, heavier first on ties
-    const rows = D.haul.map((f, i) => `<tr><td>${esc(f.t.name)} <span class="sub">(${esc(f.t.en)})</span></td><td class="n">${f.kg} kg</td><td class="n coins">${f.val} c</td><td class="n"><button class="ghost" data-rel="${i}">Release</button></td></tr>`).join('');
+    const rows = D.haul.map((f, i) => `<tr><td>${esc(f.t.name)} <span class="sub">(${esc(f.t.en)})</span></td><td class="n">${fmtKg(f.kg)}</td><td class="n coins">${f.val} c</td><td class="n"><button class="ghost" data-rel="${i}">Release</button></td></tr>`).join('');
     card.innerHTML = `<h2>Bag · ${kg().toFixed(1)} / ${bagLimit()} kg</h2><p class="sub">Sorted by price, most valuable first. Release a fish to free up weight. The dive is paused.</p>
       ${rows ? `<table>${rows}</table>` : '<p>Empty.</p>'}<div class="actions"><button id="closeBag">Back to the dive</button></div>`;
     card.querySelectorAll('[data-rel]').forEach(b => b.addEventListener('click', () => { D.haul.splice(+b.dataset.rel, 1); render(); }));
@@ -539,7 +543,7 @@ function update(dt, t) {
     if (!H.back) {
       const s = 26 * dt; H.x += H.dx * s; H.y += H.dy * s; H.dist += s;
       for (const f of fishes) {
-        if (Math.hypot(f.x - H.x, f.y - H.y) < f.t.len * 0.55 + 0.3) { hitFish(f); H.back = true; break; }
+        if (Math.hypot(f.x - H.x, f.y - H.y) < f.t.len * f.size * 0.55 + 0.3) { hitFish(f); H.back = true; break; }
       }
       if (H.dist > harpoonRange() || H.y > 0 || H.y < seabedY(H.x)) H.back = true;
     } else {
@@ -581,10 +585,10 @@ function update(dt, t) {
 function hitFish(f) {
   f.hp--;
   if (f.hp > 0) { f.stun = 1.4; toast(`${f.t.name} is stunned, hit it again`); return; }
-  if (kg() + f.t.kg > bagLimit() + 1e-6) { f.hp = f.t.hp; f.stun = 0; toast('Too heavy! Open the bag to release a fish'); return; }
-  D.haul.push({ key: f.key, t: f.t, kg: f.t.kg, val: f.t.val });
+  if (kg() + f.kg > bagLimit() + 1e-6) { f.hp = f.t.hp; f.stun = 0; toast('Too heavy! Open the bag to release a fish'); return; }
+  D.haul.push({ key: f.key, t: f.t, kg: f.kg, val: f.val });
   scene.remove(f.mesh); fishes.splice(fishes.indexOf(f), 1);
-  toast(`+ ${f.t.name} · ${f.t.kg} kg`);
+  toast(`+ ${f.t.name} · ${fmtKg(f.kg)} · ${f.val} c`);
   setTimeout(() => { if (state === 'dive' || state === 'bag') spawnFish(f.key, true); }, 4000);
 }
 
