@@ -30,16 +30,43 @@ jobs:
       - name: Build web assets
         run: npm run build
 
+      - name: Read app name and version
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "base=PixelFishing-v$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Create and sync the Android project
         run: |
           npx cap add android
           npx cap sync android
 
-      - name: Build debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Set versionName and versionCode
+        # versionName comes from package.json; versionCode is the CI run number so every build is newer.
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"${{ steps.meta.outputs.version }}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
 
-      - uses: actions/upload-artifact@v4
+      - name: Build APK and AAB
+        working-directory: android
+        run: ./gradlew assembleDebug bundleRelease --no-daemon
+
+      - name: Rename outputs
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/${{ steps.meta.outputs.base }}-debug.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist/${{ steps.meta.outputs.base }}-unsigned.aab"
+          ls -la dist
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          name: pixel-fishing-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ steps.meta.outputs.base }}-debug-apk
+          path: dist/${{ steps.meta.outputs.base }}-debug.apk
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.base }}-unsigned-aab
+          path: dist/${{ steps.meta.outputs.base }}-unsigned.aab
