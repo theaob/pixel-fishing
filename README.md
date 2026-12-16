@@ -12,6 +12,7 @@ Built with three.js, targeting Android (packaged later with Capacitor).
 - Four fish (hamsi, istavrit, lüfer, kalkan), stinging jellyfish
 - Bag with fish release, lamp beam in the dark, medium blackout penalty (keep half the haul by value)
 - Sell on the boat, upgrade bag, tank and lamp (saved in localStorage)
+- Temel is a paper-doll puppet cut from the character sheet in `art/temel/` (swims, kicks, aims the harpoon, swaps faces to react; sips tea on the boat between dives). After changing the sheet, rebuild the inlined atlas with `cd art/temel && python3 cut_parts.py temel_sheet.png /tmp/parts && python3 build_atlas.py /tmp/parts temel_atlas ../../prototype/index.html` (needs Pillow, NumPy, SciPy)
 
 Run it by opening the file through any static server, for example `npx serve prototype`. Controls: drag on the lower left to swim and tap to fire on touch screens; WASD, click and Space on a keyboard.
 
