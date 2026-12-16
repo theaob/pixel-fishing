@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pixel Fishing · Story prototype</title>
+<meta name="claude:search" content="A visual-novel style story scene: a cartoon mustached fisherman in a flat cap, striped shirt and vest talks in a dialogue box over a pixel seaside village, with typewriter text, lip sync, blinking and hand gestures such as waving, pointing and sipping tea. Tap to advance, pick choices, switch his expressions, and edit the script with emotes, poses and motions.">
+<style>
+@font-face{font-family:px;src:local('Courier New')}
+:root{--ink:#060406;--panel:#15203b;--panel2:#242f4e;--brass:#fab559;--cream:#fae0b5;--red:#9e0f03;--sea:#2b3a62}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0d1325;color:var(--cream);font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column}
+#bg{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+#top .t{font-weight:700;color:var(--brass);text-shadow:0 2px 0 var(--ink);letter-spacing:.5px}
+button{font:inherit;font-weight:700;color:var(--cream);background:var(--panel2);border:3px solid var(--ink);padding:7px 12px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+button.on{background:var(--brass);color:var(--ink)}
+#scene{position:relative;z-index:1;flex:1}
+#box{position:relative;z-index:2;margin:0 auto calc(10px + env(safe-area-inset-bottom));width:calc(100% - 16px);max-width:720px;cursor:pointer}
+#portraitWrap{position:absolute;left:-4px;bottom:calc(100% - 26px);width:min(70vw,340px);z-index:1;pointer-events:none}
+#portrait{display:block;width:100%;height:auto}
+#dlg{position:relative;z-index:2;min-height:140px;background:var(--panel);border:4px solid var(--ink);box-shadow:inset 0 0 0 3px var(--sea),0 6px 0 rgba(0,0,0,.45);padding:18px 16px 26px 16px;position:relative}
+#name{position:absolute;top:-20px;right:18px;background:var(--brass);color:var(--ink);border:3px solid var(--ink);padding:2px 10px;font-weight:800;letter-spacing:.5px}
+#text{font-size:clamp(15px,4.2vw,19px);line-height:1.38;min-height:4.2em;white-space:pre-wrap}
+#next{position:absolute;right:12px;bottom:6px;color:var(--brass);animation:bob .7s steps(2) infinite;display:none}
+@keyframes bob{50%{transform:translateY(3px)}}
+@media (prefers-reduced-motion:reduce){#next{animation:none}}
+#choices{position:absolute;z-index:4;left:40%;right:0;bottom:calc(100% + 26px);display:flex;flex-direction:column;gap:8px;align-items:flex-end;padding-right:6px}
+#choices button{max-width:100%;text-align:left;background:var(--panel)}
+#editor{position:fixed;z-index:10;inset:0;background:rgba(6,4,6,.6);display:none;align-items:stretch;justify-content:center;padding:10px}
+#ed{background:var(--panel);border:4px solid var(--ink);width:min(720px,100%);display:flex;flex-direction:column;max-height:100%}
+#edHead{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px;border-bottom:3px solid var(--ink)}
+#edHead h2{margin:0 auto 0 0;font-size:18px;color:var(--brass)}
+#lines{overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.line{background:var(--panel2);border:3px solid var(--ink);padding:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;align-items:center}
+.line textarea{grid-column:1/-1;width:100%;min-height:52px;font:inherit;font-size:14px;background:#0d1325;color:var(--cream);border:2px solid var(--ink);padding:6px;resize:vertical}
+.line select,.line input{font:inherit;font-size:13px;background:#0d1325;color:var(--cream);border:2px solid var(--ink);padding:4px;min-width:0}
+.line label{font-size:11px;opacity:.75;display:flex;flex-direction:column;gap:2px}
+.line .row{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.line .row button{padding:3px 8px;font-size:13px}
+.line .num{font-weight:800;color:var(--brass)}
+#io{width:100%;min-height:120px;font:12px monospace;background:#0d1325;color:var(--cream);border:2px solid var(--ink);display:none;margin-top:6px}
+#tester{position:relative;z-index:2;display:flex;gap:6px;overflow-x:auto;padding:0 10px 8px;scrollbar-width:none}
+#tester button{padding:4px 8px;font-size:12px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg" width="180" height="320"></canvas>
+  <div id="top"><span class="t">Chapter 1 · Hamsi season</span>
+    <span><button id="restart">↺</button> <button id="edit">Edit</button></span></div>
+  <div id="tester"></div>
+  <div id="scene"></div>
+  <div id="box">
+    <div id="choices"></div>
+    <div id="portraitWrap"><canvas id="portrait"></canvas></div>
+    <div id="dlg"><div id="name">Temel</div><div id="text"></div><div id="next">▼</div></div>
+  </div>
+</div>
+<div id="editor"><div id="ed">
+  <div id="edHead"><h2>Script editor</h2>
+    <button id="add">+ Line</button><button id="exp">Export</button><button id="imp">Import</button><button id="reset">Reset</button><button id="close">Play ▶</button>
+    <textarea id="io" spellcheck="false"></textarea></div>
+  <div id="lines"></div>
+</div></div>
+<script>
+const A = __ASSETS__;
+const $ = id => document.getElementById(id);
+const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+
+// ---------- expressions ----------
+// Layered face from the character sheet: a locked head with swappable eyes and mouth (lip sync),
+// or a whole alternative head for poses the layers can't make. mouths: closed → wide open.
+const EXPR = {
+  happy:     { label: 'Happy',     eyes: 'open',    mouths: ['m0', 'm1', 'm2', 'm3', 'm4', 'm5'], idle: 0 },
+  grin:      { label: 'Grin',      eyes: 'open',    mouths: ['m1', 'm2', 'm3'], idle: 0 },
+  laughing:  { label: 'Laughing',  eyes: 'closed2', mouths: ['m3', 'm4', 'm5'], idle: 1, motion: 'laugh' },
+  cheeky:    { label: 'Cheeky',    eyes: 'squint',  mouths: ['m1', 'm2', 'm3'], idle: 1 },
+  curious:   { label: 'Curious',   eyes: 'side',    mouths: ['m0', 'm1', 'm2'], idle: 0 },
+  shifty:    { label: 'Shifty',    eyes: 'down',    mouths: ['m0', 'm1', 'm2'], idle: 0 },
+  worried:   { label: 'Worried',   eyes: 'worried', mouths: ['m0', 'm1', 'm2'], idle: 0 },
+  surprised: { label: 'Surprised', eyes: 'wide',    mouths: ['m_blow', 'm2', 'm3'], idle: 0 },
+  peaceful:  { label: 'Peaceful',  eyes: 'closed',  mouths: ['m0', 'm1'], idle: 0, motion: 'breathe' },
+  angry:     { label: 'Angry',     head: 'head_angry' },
+  delighted: { label: 'Delighted', head: 'head_happy' },
+  thinking:  { label: 'Thinking',  head: 'head_q1' },
+  away:      { label: 'Looking away', head: 'head_side' },
+};
+const POSES = { none: 'None', wave: 'Wave', point: 'Point', tea: 'Tea glass', saucer: 'Tea on saucer', pour: 'Pour tea', fish: 'Show fish', rope: 'Rope' };
+const POSE_LAYER = { wave: 'arm_wave', point: 'arm_point', tea: 'arm_tea', saucer: 'arm_saucer', pour: 'pour', fish: 'arm_fish', rope: 'arm_rope' };
+const EMOTES = ['none', 'exclaim', 'question', 'music', 'dots', 'sweat', 'anger', 'heart', 'idea'];
+const MOTIONS = ['none', 'bob', 'nod', 'shake', 'jump', 'laugh', 'breathe'];
+const EXPR_ALIAS = { serious: 'thinking' }; // expressions from the first version of the script
+const SPEEDS = { slow: 55, normal: 32, fast: 16 };
+
+// ---------- default script ----------
+const DEFAULT = [
+  { who: 'Temel', expr: 'happy', pose: 'wave', emote: 'music', motion: 'none', speed: 'normal', text: "Günaydın! Good morning! The sea is flat as a tea tray today." },
+  { who: 'Temel', expr: 'grin', pose: 'fish', emote: 'none', motion: 'bob', speed: 'normal', text: "Hamsi season has started. When the anchovies run, the whole village runs with them." },
+  { who: 'Temel', expr: 'worried', pose: 'none', emote: 'question', motion: 'none', speed: 'normal', text: "Hmm... but my old net bag only holds so much. Every fish I carry pulls me down." },
+  { who: 'Temel', expr: 'thinking', pose: 'point', emote: 'dots', motion: 'nod', speed: 'slow', text: "And Dursun has been seen diving past the harbour wall. That one never comes back empty handed." },
+  { who: 'Temel', expr: 'laughing', pose: 'none', emote: 'none', motion: 'laugh', speed: 'fast', text: "Ha! Let him try! Nobody out-dives Temel in his own sea!" },
+  { who: 'Temel', expr: 'cheeky', pose: 'point', emote: 'idea', motion: 'jump', speed: 'normal', text: "So, what do you say? Shall we go down before breakfast?",
+    choices: [{ text: 'Dive right now!', goto: 6 }, { text: 'Tea first.', goto: 7 }] },
+  { who: 'Temel', expr: 'surprised', pose: 'none', emote: 'exclaim', motion: 'jump', speed: 'fast', text: "Right now? Oh! That's the spirit! Mask on, lamp on, let's go!", goto: 9 },
+  { who: 'Temel', expr: 'delighted', pose: 'pour', emote: 'heart', motion: 'none', speed: 'normal', text: "A man after my own heart. Let me pour you one." },
+  { who: 'Temel', expr: 'peaceful', pose: 'tea', emote: 'none', motion: 'breathe', speed: 'slow', text: "Ahh... a glass of tea, the smell of the sea. The hamsi can wait five minutes.", tea: true },
+  { who: 'Narrator', expr: 'happy', emote: 'none', motion: 'none', speed: 'normal', text: "End of the prototype scene. Tap Edit to change the lines, expressions, poses, emotes and motions." },
+];
+let script; try { script = JSON.parse(localStorage.getItem('pf_story2') || 'null'); } catch { script = null; }
+if (!Array.isArray(script)) script = structuredClone(DEFAULT);
+const save = () => { try { localStorage.setItem('pf_story2', JSON.stringify(script)); } catch {} };
+
+// ---------- portrait renderer ----------
+const PW = A.w, PH = A.h, PAD = 34;        // extra room above/right for emotes and motion
+const pc = $('portrait'); pc.width = PW + PAD * 2; pc.height = PH + PAD;
+const px = pc.getContext('2d'); px.imageSmoothingEnabled = true; px.imageSmoothingQuality = 'high';
+let atlas;
+const P = { expr: 'happy', pose: 'none', mouth: 0, talking: false, emote: 'none', emoteT: 0, motion: 'none', motionT: 0, bob: 0, tea: false, teaT: 0, blinkAt: 2500 };
+const exprOf = k => EXPR[EXPR_ALIAS[k] || k] || EXPR.happy;
+function layer(name, x, y) { const f = A.f[name]; if (f) px.drawImage(atlas, f[0], f[1], f[2], f[3], x + f[4], y + f[5], f[2], f[3]); }
+// emote icons as tiny pixel maps
+const EM = {
+  exclaim: ['..#..', '.#y#.', '.#y#.', '.#y#.', '..#..', '.....', '..#..', '.#y#.', '..#..'],
+  question:['.###.', '#yyy#', '#..#y', '...#y', '..#y.', '..#..', '.....', '..#..', '.#y#.'],
+  music:   ['...##', '..#y#', '..#.#', '..#..', '..#..', '###..', '#y#..', '###..'],
+  dots:    ['.........', '#..#..#..', '.........'],
+  sweat:   ['..#..', '.#b#.', '#bbb#', '#bwb#', '.###.'],
+  anger:   ['#..#', '#r.r#', '.....', '#r.r#', '#..#'].map(r => r.padEnd(5, '.')),
+  heart:   ['.##.##.', '#rr#rr#', '#rrrrr#', '.#rrr#.', '..#r#..', '...#...'],
+  idea:    ['.###.', '#yyy#', '#yyy#', '#yyy#', '.#y#.', '.###.', '.#w#.'],
+};
+const EC = { '#': '#060406', y: '#fab559', b: '#8fd0ff', w: '#fae0b5', r: '#d6632b' };
+function drawMap(map, x, y, s) {
+  map.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') { px.fillStyle = EC[c]; px.fillRect(x + i * s, y + j * s, s, s); } }));
+}
+function drawPortrait(t) {
+  px.clearRect(0, 0, pc.width, pc.height);
+  const e = exprOf(P.expr);
+  const mo = P.motion !== 'none' ? P.motion : (e.motion || 'none');
+  const mt = (t - P.motionT) / 1000;
+  let dx = 0, dy = 0;
+  if (mo === 'bob') dy = Math.sin(t / 180) * 2;
+  if (mo === 'nod' && mt < 1.2) dy = Math.abs(Math.sin(mt * Math.PI * 2.5)) * 4;
+  if (mo === 'shake' && mt < 0.6) dx = Math.sin(mt * 60) * 3 * (1 - mt / 0.6);
+  if (mo === 'jump' && mt < 0.45) dy = -Math.sin(mt / 0.45 * Math.PI) * 10;
+  if (mo === 'laugh') dy = P.talking ? (Math.floor(t / 110) % 2) * 2 : Math.sin(t / 260);
+  if (mo === 'breathe') dy = Math.sin(t / 900) * 2;
+  if (e.head && P.talking) dy += P.bob;      // whole-head poses have no mouth frames: bob on syllables
+  const x = PAD + Math.round(dx), y = PAD + Math.round(dy);
+  // tea loop: hold the glass, and between lines take a sip now and then (hand + glass at the mouth)
+  const sipping = P.tea && !P.talking && ((t - P.teaT) % 5200) > 3400;
+  const pose = sipping ? 'none' : (P.tea && P.pose === 'none' ? 'tea' : P.pose);
+  ['shirt', 'vest', 'scarf'].forEach(n => layer(n, x, y));
+  if (e.head && !sipping) layer(e.head, x, y);
+  else {
+    layer('head', x, y);
+    // blink every few seconds when the eyes are open
+    if (t > P.blinkAt + 140) P.blinkAt = t + 2200 + Math.random() * 2600;
+    const blink = t > P.blinkAt && ['open', 'side', 'down', 'worried'].includes(e.eyes);
+    layer('eyes_' + (sipping ? 'closed' : blink ? 'closed' : (e.eyes || 'open')), x, y);
+    layer('mouth_' + (sipping ? 'm_sip' : (e.mouths || ['m0'])[P.mouth] || 'm0'), x, y);
+  }
+  if (POSE_LAYER[pose]) layer(POSE_LAYER[pose], x, y);
+  if (P.emote !== 'none' && EM[P.emote]) {
+    const et = (t - P.emoteT) / 1000;
+    const pop = et < 0.18 ? Math.round((1 - et / 0.18) * -6) : Math.round(Math.sin(t / 300));
+    const s = 4, map = EM[P.emote];
+    drawMap(map, PAD + 168 - map[0].length * s, 4 + pop + (P.emote === 'dots' ? 18 : 0), s);
+  }
+}
+
+// ---------- lip sync ----------
+// Only the mouth layer changes while he talks; the head stays put.
+const VOWEL = /[aeıioöuüAEIİOÖUÜ]/, WIDE = /[aoAOöÖ!]/;
+function mouthFor(ch) {
+  const e = exprOf(P.expr);
+  if (!e.mouths) return 0;
+  const top = e.mouths.length - 1;
+  let target;
+  if (/[\s.,;:?…\-—"'()]/.test(ch)) target = 0;
+  else if (VOWEL.test(ch)) target = WIDE.test(ch) ? top : Math.max(0, top - 1);
+  else target = Math.min(top, 1);
+  // move at most 2 frames per step so the mouth glides instead of jumping
+  return P.mouth + Math.max(-2, Math.min(2, target - P.mouth));
+}
+
+// ---------- dialogue ----------
+let cur = 0, shown = 0, typing = false, lastTick = 0, line = null;
+function showLine(i) {
+  if (i == null || i >= script.length) { cur = script.length; $('text').textContent = '— The End — (tap ↺ to replay)'; $('next').style.display = 'none'; P.talking = false; P.emote = 'none'; return; }
+  cur = i; line = script[i]; shown = 0; typing = true;
+  $('name').textContent = line.who || 'Temel';
+  $('portraitWrap').style.visibility = line.who === 'Narrator' ? 'hidden' : 'visible';
+  P.expr = line.expr; P.pose = line.pose || 'none'; P.emote = line.emote || 'none'; P.emoteT = performance.now();
+  P.motion = line.motion || 'none'; P.motionT = performance.now();
+  P.tea = !!line.tea; P.teaT = performance.now();
+  P.mouth = exprOf(P.expr).idle ?? 0; P.talking = true;
+  $('text').textContent = ''; $('next').style.display = 'none'; $('choices').innerHTML = '';
+  highlightTester();
+}
+function finishLine() {
+  typing = false; P.talking = false; $('text').textContent = line.text; P.mouth = exprOf(P.expr).idle ?? 0; P.bob = 0;
+  if (line.choices?.length) {
+    $('choices').innerHTML = line.choices.map((c, k) => `<button data-k="${k}">▸ ${c.text.replace(/</g, '&lt;')}</button>`).join('');
+    $('choices').querySelectorAll('button').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); showLine(+line.choices[+b.dataset.k].goto); }));
+  } else $('next').style.display = 'block';
+}
+$('box').addEventListener('click', () => {
+  if (cur >= script.length) return;
+  if (typing) finishLine();
+  else if (!line.choices?.length) showLine(line.goto != null ? +line.goto : cur + 1);
+});
+$('restart').addEventListener('click', () => showLine(0));
+
+function tick(t) {
+  if (typing && line) {
+    const sp = SPEEDS[line.speed] || SPEEDS.normal;
+    if (t - lastTick >= sp) {
+      lastTick = t;
+      const ch = line.text[shown] || ' ';
+      shown++;
+      $('text').textContent = line.text.slice(0, shown);
+      P.mouth = mouthFor(ch);
+      P.bob = /[\s.,!?]/.test(ch) ? 0 : (shown % 3 === 0 ? 1 : 0);
+      if (/[.!?…]/.test(ch) && line.text[shown] === ' ') lastTick = t + sp * 6;   // pause at sentence ends
+      if (shown >= line.text.length) finishLine();
+    }
+  }
+  drawPortrait(t);
+  drawBg(t);
+  requestAnimationFrame(tick);
+}
+
+// ---------- background: Black Sea village from the boat ----------
+const bc = $('bg'), bx = bc.getContext('2d');
+function fitBg() { const r = innerWidth / innerHeight; bc.width = Math.round(320 * Math.min(r, 1.9)) || 180; bc.height = 320; bx.imageSmoothingEnabled = false; }
+addEventListener('resize', fitBg); fitBg();
+const SKY = ['#2b3a62', '#3d5288', '#5a74b0', '#86a3d2', '#bcd2ec', '#fae0b5'];
+const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+let houses = null;
+function drawBg(t) {
+  const W = bc.width, H = bc.height, hz = 150;
+  for (let y = 0; y < hz; y += 2) for (let x = 0; x < W; x += 2) {
+    const v = y / hz * (SKY.length - 1) + BAY[(y / 2 % 4) * 4 + (x / 2 % 4)] / 16 - .5;
+    bx.fillStyle = SKY[Math.max(0, Math.min(SKY.length - 1, Math.round(v)))]; bx.fillRect(x, y, 2, 2);
+  }
+  // clouds
+  bx.fillStyle = '#f3efe5';
+  for (let k = 0; k < 4; k++) { const cx = ((k * 97 + t / 400) % (W + 60)) - 30, cy = 26 + k * 17; bx.fillRect(cx, cy, 26, 4); bx.fillRect(cx + 6, cy - 4, 14, 4); }
+  // hills + village
+  for (let x = 0; x < W; x++) {
+    const h1 = hz - 34 - 14 * Math.sin(x / 37 + 1) - 7 * Math.sin(x / 13);
+    bx.fillStyle = '#2f5a3a'; bx.fillRect(x, h1, 1, hz - h1);
+    const h2 = hz - 14 - 6 * Math.sin(x / 23 + 2);
+    bx.fillStyle = '#244a2e'; bx.fillRect(x, h2, 1, hz - h2);
+  }
+  if (!houses || houses.W !== W) { houses = []; houses.W = W; let s = 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280; for (let k = 0; k < W / 9; k++) { const x = r() * W; houses.push([x | 0, (hz - 12 - r() * 40 * (0.6 + 0.4 * Math.sin(x / 37 + 1))) | 0]); } }
+  for (const [x, y] of houses) { bx.fillStyle = '#f3efe5'; bx.fillRect(x, y, 7, 5); bx.fillStyle = '#ba4823'; bx.fillRect(x - 1, y - 2, 9, 2); bx.fillStyle = '#42434e'; bx.fillRect(x + 2, y + 2, 2, 3); }
+  const mx = (W * 0.72) | 0; bx.fillStyle = '#f3efe5'; bx.fillRect(mx, hz - 70, 3, 40); bx.fillRect(mx - 1, hz - 50, 5, 2); bx.fillStyle = '#7f7f80'; bx.fillRect(mx, hz - 76, 3, 6);
+  // sea
+  const SEA = ['#2b3a62', '#24467a', '#1f5a8e', '#15203b'];
+  for (let y = hz; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+    const v = (y - hz) / (H - hz) * 3 + BAY[(y / 2 % 4) * 4 + (x / 2 % 4)] / 16 - .5;
+    bx.fillStyle = SEA[Math.max(0, Math.min(3, Math.round(v)))]; bx.fillRect(x, y, 2, 2);
+  }
+  bx.fillStyle = '#bcd2ec';
+  for (let k = 0; k < 26; k++) { const y = hz + 4 + (k * 37 % (H - hz - 30)); const x = ((k * 71 + t / (60 + k % 5 * 20)) % (W + 20)) - 10; bx.fillRect(x | 0, y, 6 + k % 3 * 2, 1); }
+  // gull
+  const gx = ((t / 50) % (W + 40)) - 20, gy = 60 + Math.sin(t / 700) * 8, wing = Math.floor(t / 220) % 2;
+  bx.fillStyle = '#f3efe5'; bx.fillRect(gx | 0, gy | 0, 3, 1); bx.fillRect((gx - 3) | 0, (gy - wing) | 0, 3, 1); bx.fillRect((gx + 3) | 0, (gy - wing) | 0, 3, 1);
+}
+
+// ---------- expression tester ----------
+function highlightTester() { $('tester').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.e === (EXPR_ALIAS[P.expr] || P.expr))); }
+$('tester').innerHTML = Object.entries(EXPR).map(([k, e]) => `<button data-e="${k}">${e.label}</button>`).join('');
+$('tester').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  if (!line) return;
+  line.expr = b.dataset.e; save(); showLine(cur);
+}));
+
+// ---------- editor ----------
+const opt = (list, v, lab = x => x) => list.map(o => `<option value="${o}" ${o === v ? 'selected' : ''}>${lab(o)}</option>`).join('');
+function renderEditor() {
+  $('lines').innerHTML = script.map((l, i) => `<div class="line" data-i="${i}">
+    <label>Speaker<select data-f="who">${opt(['Temel', 'Narrator'], l.who)}</select></label>
+    <label>Expression<select data-f="expr">${opt(Object.keys(EXPR), EXPR_ALIAS[l.expr] || l.expr, k => EXPR[k].label)}</select></label>
+    <label>Pose<select data-f="pose">${opt(Object.keys(POSES), l.pose || 'none', k => POSES[k])}</select></label>
+    <label>Emote<select data-f="emote">${opt(EMOTES, l.emote || 'none')}</select></label>
+    <label>Motion<select data-f="motion">${opt(MOTIONS, l.motion || 'none')}</select></label>
+    <label>Speed<select data-f="speed">${opt(Object.keys(SPEEDS), l.speed || 'normal')}</select></label>
+    <textarea data-f="text">${l.text.replace(/</g, '&lt;')}</textarea>
+    <div class="row"><span class="num">#${i}</span>
+      <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" data-f="tea" ${l.tea ? 'checked' : ''}> tea</label>
+      ${l.choices ? `<span style="font-size:12px;opacity:.7">choices → ${l.choices.map(c => c.goto).join(', ')} (edit via Export)</span>` : ''}
+      <span style="flex:1"></span>
+      <button data-a="play">▶</button><button data-a="up">↑</button><button data-a="down">↓</button><button data-a="del">✕</button></div>
+  </div>`).join('');
+}
+$('lines').addEventListener('input', e => {
+  const el = e.target, i = +el.closest('.line').dataset.i, f = el.dataset.f; if (!f) return;
+  script[i][f] = el.type === 'checkbox' ? el.checked : el.value; save();
+});
+$('lines').addEventListener('click', e => {
+  const a = e.target.dataset.a; if (!a) return;
+  const i = +e.target.closest('.line').dataset.i;
+  if (a === 'del') script.splice(i, 1);
+  if (a === 'up' && i > 0) [script[i - 1], script[i]] = [script[i], script[i - 1]];
+  if (a === 'down' && i < script.length - 1) [script[i + 1], script[i]] = [script[i], script[i + 1]];
+  if (a === 'play') { $('editor').style.display = 'none'; showLine(i); return; }
+  save(); renderEditor();
+});
+$('edit').addEventListener('click', () => { renderEditor(); $('io').style.display = 'none'; $('editor').style.display = 'flex'; });
+$('close').addEventListener('click', () => { $('editor').style.display = 'none'; showLine(0); });
+$('add').addEventListener('click', () => { script.push({ who: 'Temel', expr: 'happy', pose: 'none', emote: 'none', motion: 'none', speed: 'normal', text: 'New line.' }); save(); renderEditor(); $('lines').lastElementChild.scrollIntoView(); });
+$('reset').addEventListener('click', () => { script = structuredClone(DEFAULT); save(); renderEditor(); });
+$('exp').addEventListener('click', () => { const io = $('io'); io.style.display = 'block'; io.value = JSON.stringify(script, null, 1); io.select(); });
+$('imp').addEventListener('click', () => {
+  const io = $('io');
+  if (io.style.display !== 'block') { io.style.display = 'block'; io.value = ''; io.placeholder = 'Paste a script JSON here, then press Import again'; return; }
+  try { const s = JSON.parse(io.value); if (!Array.isArray(s)) throw 0; script = s; save(); renderEditor(); io.style.display = 'none'; } catch { io.value = 'That is not a valid script JSON.\n' + io.value; }
+});
+
+load(A.atlas).then(img => { atlas = img; showLine(0); requestAnimationFrame(tick); });
+</script>
+</body>
+</html>
