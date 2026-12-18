@@ -1,5 +1,5 @@
 # Builds the layered Temel portrait for the dialogue prototype from the cut sheet parts.
-# Usage: story_atlas.py <parts dir> <unused> <out.json> <preview.png>
+# Usage: story_atlas.py <parts dir> <align.json from align_face.py> <out.json> <preview.png>
 # Every layer has a placement (dx, dy) in portrait space, so the page just draws layers in order.
 import sys, json, base64, io, numpy as np
 from PIL import Image, ImageFilter, ImageDraw
@@ -23,7 +23,16 @@ by = HY + head.height - 22
 put('shirt', sh, cx - sh.width / 2, by)
 put('vest', ve, cx - ve.width / 2 + 1, by + 4)
 scs = scale(sc, 0.7); put('scarf', scs, cx - scs.width / 2, by + 2)
-put('head_front', head, HX, HY)
+put('head', head, HX, HY)
+# eye and mouth frames: soft oval patches over the locked head, colour-matched to its skin (face_layers.py)
+import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from face_layers import build
+V = build(P, AL)
+MASK_MOUTH = V['ellipse'](45, 88, 25, 19, 4)
+MASK_EYES = np.maximum(V['ellipse'](30, 52, 15, 11, 3.5), V['ellipse'](60, 52, 15, 11, 3.5))
+for group, fr, mask in (('mouth_', V['MF'], MASK_MOUTH), ('eyes_', V['EF'], MASK_EYES)):
+    for n, im in V['finish'](fr, mask).items():
+        bb = im.getbbox(); put(group + n, im.crop(bb), HX + bb[0], HY + bb[1])
 # alternative whole heads (their own faces), bottom-aligned with the base head
 def cap_fit(h):  # line up an alternative head with the base head by its cap (top third)
     A = np.array(head).astype(float); B = np.array(h).astype(float); ch = int(head.height * 0.33); best = None
@@ -36,7 +45,7 @@ def cap_fit(h):  # line up an alternative head with the base head by its cap (to
             d = np.abs(a - b).mean(-1)[m].mean()
             if best is None or d < best[0]: best = (d, dx, dy)
     return best[1], best[2]
-for n in ['angry', 'surprised', 'happy', 'sip', 'sip_wink', 'q1', 'q2', 'side']:
+for n in ['angry', 'happy', 'sip', 'sip_wink', 'q1', 'q2', 'side']:
     h = scale(L('head_' + n)); dx, dy = cap_fit(h) if n not in ('side',) else (head.width // 2 - h.width // 2 + 6, head.height - h.height)
     put('head_' + n, h, HX + dx, HY + dy)
 # arms and props (viewer's right is Temel's left hand)
@@ -64,8 +73,9 @@ def comp(names):
     for n in names: im, dx, dy = layers[n]; c.alpha_composite(im, (dx, dy))
     return c
 B = ['shirt', 'vest', 'scarf']
-combos = [B + ['head_front'], B + ['head_happy', 'arm_wave'], B + ['head_q1', 'arm_point'], B + ['head_surprised'], B + ['head_angry', 'arm_fish'],
-          B + ['head_front', 'arm_tea'], B + ['head_sip'], B + ['head_sip_wink'], B + ['head_q2'], B + ['head_side']]
+combos = [B + ['head', 'eyes_open', 'mouth_m0'], B + ['head', 'eyes_closed2', 'mouth_m5', 'arm_wave'], B + ['head', 'eyes_side', 'mouth_m2', 'arm_point'],
+          B + ['head', 'eyes_wide', 'mouth_m_blow'], B + ['head', 'eyes_worried', 'mouth_m1'], B + ['head', 'eyes_open', 'mouth_m3', 'arm_tea'],
+          B + ['head_sip'], B + ['head_angry', 'arm_fish'], B + ['head_q1'], B + ['head_side']]
 S = Image.new('RGBA', (W * len(combos), H))
 for i, c in enumerate(combos): S.paste(comp(c), (i * W, 0))
 S.save(PREV); print(AW, AH, b.tell())

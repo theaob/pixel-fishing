@@ -7,9 +7,9 @@ Rebuild the dialogue prototype (`prototype/story.html`) after changing the sheet
 ```sh
 cd art/temel
 python3 cut_parts.py temel_sheet.png /tmp/parts           # slice every sprite by its alpha
-python3 align_face.py /tmp/parts /tmp/align.json           # (only for layering experiments; story_atlas.py ignores it)
+python3 align_face.py /tmp/parts /tmp/align.json           # find where the mouth and eye frames sit on the front head
 python3 story_atlas.py /tmp/parts /tmp/align.json /tmp/story_assets.json /tmp/preview.png
 python3 build_story.py story.src.html /tmp/story_assets.json ../../prototype/story.html
 ```
 
-The portrait is layered: body (shirt, vest, scarf), then one complete head from the sheet per expression (front, happy, surprised, angry, three-quarter, profile, sipping), then an arm pose (wave, point, tea, saucer, pour, fish, rope). The sheet's separate eye and mouth close-ups are not used: they are drawn at another size and left seams when pasted onto the head.
+The portrait is layered: body (shirt, vest, scarf), then the locked front head with eye frames (blinking) and mouth frames (lip sync) laid over it as soft oval patches colour-matched to his skin (`face_layers.py`), or a whole alternative head from the sheet (angry, delighted, thinking, wondering, looking away, sipping), then an arm pose (wave, point, tea, saucer, pour, fish, rope).
