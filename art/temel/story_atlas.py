@@ -1,12 +1,12 @@
 # Builds the layered Temel portrait for the dialogue prototype from the cut sheet parts.
-# Usage: story_atlas.py <parts dir> <align.json> <out.json> <preview.png>
+# Usage: story_atlas.py <parts dir> <unused> <out.json> <preview.png>
 # Every layer has a placement (dx, dy) in portrait space, so the page just draws layers in order.
 import sys, json, base64, io, numpy as np
 from PIL import Image, ImageFilter, ImageDraw
 P, AL, OUT, PREV = sys.argv[1:5]
 L = lambda n: Image.open(f'{P}/{n}.png').convert('RGBA')
 al = json.load(open(AL)); ms, mx, my = al['mouth']; es, ex, ey = al['eyes']
-K = 1 / ms
+K = 1  # heads stay at their drawn size: rescaling blurred them
 W, H = 230, 240
 HX, HY = 67, 6
 scale = lambda im, k=K: im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
@@ -23,7 +23,7 @@ by = HY + head.height - 22
 put('shirt', sh, cx - sh.width / 2, by)
 put('vest', ve, cx - ve.width / 2 + 1, by + 4)
 scs = scale(sc, 0.7); put('scarf', scs, cx - scs.width / 2, by + 2)
-put('head', head, HX, HY)
+put('head_front', head, HX, HY)
 # alternative whole heads (their own faces), bottom-aligned with the base head
 def cap_fit(h):  # line up an alternative head with the base head by its cap (top third)
     A = np.array(head).astype(float); B = np.array(h).astype(float); ch = int(head.height * 0.33); best = None
@@ -36,20 +36,9 @@ def cap_fit(h):  # line up an alternative head with the base head by its cap (to
             d = np.abs(a - b).mean(-1)[m].mean()
             if best is None or d < best[0]: best = (d, dx, dy)
     return best[1], best[2]
-for n in ['angry', 'surprised', 'happy', 'sip_wink', 'q1', 'side']:
+for n in ['angry', 'surprised', 'happy', 'sip', 'sip_wink', 'q1', 'q2', 'side']:
     h = scale(L('head_' + n)); dx, dy = cap_fit(h) if n not in ('side',) else (head.width // 2 - h.width // 2 + 6, head.height - h.height)
     put('head_' + n, h, HX + dx, HY + dy)
-# mouths: feather the top edge into the cheeks, keep the jaw outline
-for n in ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm_blow', 'm_sip']:
-    m = L('mouth_' + n); a = np.array(m.getchannel('A')).astype(float); h, w = a.shape
-    a *= np.clip((np.arange(h) - 2) / 10, 0, 1)[:, None]
-    side = np.clip(np.minimum(np.arange(w), w - 1 - np.arange(w)) / 8, 0, 1)[None]
-    a = np.where(np.arange(h)[:, None] < h * 0.6, a * side, a)
-    m.putalpha(Image.fromarray(a.astype(np.uint8)))
-    put('mouth_' + n, m, HX + mx * K, HY + my * K)
-for n in ['open', 'down', 'side', 'closed', 'squint', 'worried', 'wide', 'closed2']:
-    e = L('eyes_' + n); e = e.crop((3, 3, e.width - 3, e.height - 3)); s = es * K
-    put('eyes_' + n, feather(scale(e, s), 4), HX + ex * K + 3 * s, HY + ey * K + 3 * s)
 # arms and props (viewer's right is Temel's left hand)
 put('arm_wave', L('arm_wave'), cx + 40, by - 52)
 put('arm_point', L('arm_point'), cx + 30, by + 22)
@@ -74,14 +63,9 @@ def comp(names):
     c = Image.new('RGBA', (W, H), (60, 120, 140, 255))
     for n in names: im, dx, dy = layers[n]; c.alpha_composite(im, (dx, dy))
     return c
-combos = [['shirt', 'vest', 'scarf', 'head', 'eyes_open', 'mouth_m0'],
-          ['shirt', 'vest', 'scarf', 'head', 'eyes_squint', 'mouth_m4', 'arm_wave'],
-          ['shirt', 'vest', 'scarf', 'head', 'eyes_side', 'mouth_m1', 'arm_point'],
-          ['shirt', 'vest', 'scarf', 'head', 'eyes_closed', 'mouth_m_sip'],
-          ['shirt', 'vest', 'scarf', 'head', 'eyes_open', 'mouth_m2', 'arm_tea'],
-          ['shirt', 'vest', 'scarf', 'head_angry', 'arm_fish'],
-          ['shirt', 'vest', 'scarf', 'head_sip_wink'], ['shirt', 'vest', 'scarf', 'head_q1'], ['shirt', 'vest', 'scarf', 'head_side'], ['shirt', 'vest', 'scarf', 'head_happy'],
-          ['shirt', 'vest', 'scarf', 'head', 'eyes_wide', 'mouth_m_blow', 'pour']]
+B = ['shirt', 'vest', 'scarf']
+combos = [B + ['head_front'], B + ['head_happy', 'arm_wave'], B + ['head_q1', 'arm_point'], B + ['head_surprised'], B + ['head_angry', 'arm_fish'],
+          B + ['head_front', 'arm_tea'], B + ['head_sip'], B + ['head_sip_wink'], B + ['head_q2'], B + ['head_side']]
 S = Image.new('RGBA', (W * len(combos), H))
 for i, c in enumerate(combos): S.paste(comp(c), (i * W, 0))
 S.save(PREV); print(AW, AH, b.tell())

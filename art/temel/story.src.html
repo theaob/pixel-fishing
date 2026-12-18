@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Pixel Fishing · Story prototype</title>
-<meta name="claude:search" content="A visual-novel style story scene: a cartoon mustached fisherman in a flat cap, striped shirt and vest talks in a dialogue box over a pixel seaside village, with typewriter text, lip sync, blinking and hand gestures such as waving, pointing and sipping tea. Tap to advance, pick choices, switch his expressions, and edit the script with emotes, poses and motions.">
+<meta name="claude:search" content="A visual-novel style story scene: a cartoon mustached fisherman in a flat cap, striped shirt and vest talks in a dialogue box over a pixel seaside village, with typewriter text, switchable whole-head expressions and hand gestures such as waving, pointing and sipping tea. Tap to advance, pick choices, switch his expressions, and edit the script with emotes, poses and motions.">
 <style>
 @font-face{font-family:px;src:local('Courier New')}
 :root{--ink:#060406;--panel:#15203b;--panel2:#242f4e;--brass:#fab559;--cream:#fae0b5;--red:#9e0f03;--sea:#2b3a62}
@@ -71,54 +71,51 @@ const $ = id => document.getElementById(id);
 const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
 
 // ---------- expressions ----------
-// Layered face from the character sheet: a locked head with swappable eyes and mouth (lip sync),
-// or a whole alternative head for poses the layers can't make. mouths: closed → wide open.
+// Each expression is one complete head from the character sheet (no pasted eyes or mouths, so no seams).
+// While he talks the head nods slightly on syllables.
 const EXPR = {
-  happy:     { label: 'Happy',     eyes: 'open',    mouths: ['m0', 'm1', 'm2', 'm3', 'm4', 'm5'], idle: 0 },
-  grin:      { label: 'Grin',      eyes: 'open',    mouths: ['m1', 'm2', 'm3'], idle: 0 },
-  laughing:  { label: 'Laughing',  eyes: 'closed2', mouths: ['m3', 'm4', 'm5'], idle: 1, motion: 'laugh' },
-  cheeky:    { label: 'Cheeky',    eyes: 'squint',  mouths: ['m1', 'm2', 'm3'], idle: 1 },
-  curious:   { label: 'Curious',   eyes: 'side',    mouths: ['m0', 'm1', 'm2'], idle: 0 },
-  shifty:    { label: 'Shifty',    eyes: 'down',    mouths: ['m0', 'm1', 'm2'], idle: 0 },
-  worried:   { label: 'Worried',   eyes: 'worried', mouths: ['m0', 'm1', 'm2'], idle: 0 },
-  surprised: { label: 'Surprised', eyes: 'wide',    mouths: ['m_blow', 'm2', 'm3'], idle: 0 },
-  peaceful:  { label: 'Peaceful',  eyes: 'closed',  mouths: ['m0', 'm1'], idle: 0, motion: 'breathe' },
-  angry:     { label: 'Angry',     head: 'head_angry' },
-  delighted: { label: 'Delighted', head: 'head_happy' },
-  thinking:  { label: 'Thinking',  head: 'head_q1' },
+  happy:     { label: 'Happy',        head: 'head_front' },
+  laughing:  { label: 'Laughing',     head: 'head_happy', motion: 'laugh' },
+  delighted: { label: 'Delighted',    head: 'head_happy' },
+  surprised: { label: 'Surprised',    head: 'head_surprised' },
+  angry:     { label: 'Angry',        head: 'head_angry' },
+  thinking:  { label: 'Thinking',     head: 'head_q1' },
+  curious:   { label: 'Curious',      head: 'head_q2' },
   away:      { label: 'Looking away', head: 'head_side' },
+  peaceful:  { label: 'Peaceful',     head: 'head_front', motion: 'breathe' },
+  cheeky:    { label: 'Cheeky sip',   head: 'head_sip_wink' },
 };
 const POSES = { none: 'None', wave: 'Wave', point: 'Point', tea: 'Tea glass', saucer: 'Tea on saucer', pour: 'Pour tea', fish: 'Show fish', rope: 'Rope' };
 const POSE_LAYER = { wave: 'arm_wave', point: 'arm_point', tea: 'arm_tea', saucer: 'arm_saucer', pour: 'pour', fish: 'arm_fish', rope: 'arm_rope' };
 const EMOTES = ['none', 'exclaim', 'question', 'music', 'dots', 'sweat', 'anger', 'heart', 'idea'];
 const MOTIONS = ['none', 'bob', 'nod', 'shake', 'jump', 'laugh', 'breathe'];
-const EXPR_ALIAS = { serious: 'thinking' }; // expressions from the first version of the script
+const EXPR_ALIAS = { serious: 'thinking', grin: 'happy', shifty: 'curious', worried: 'thinking' }; // expressions from older scripts
 const SPEEDS = { slow: 55, normal: 32, fast: 16 };
 
 // ---------- default script ----------
 const DEFAULT = [
   { who: 'Temel', expr: 'happy', pose: 'wave', emote: 'music', motion: 'none', speed: 'normal', text: "Günaydın! Good morning! The sea is flat as a tea tray today." },
-  { who: 'Temel', expr: 'grin', pose: 'fish', emote: 'none', motion: 'bob', speed: 'normal', text: "Hamsi season has started. When the anchovies run, the whole village runs with them." },
-  { who: 'Temel', expr: 'worried', pose: 'none', emote: 'question', motion: 'none', speed: 'normal', text: "Hmm... but my old net bag only holds so much. Every fish I carry pulls me down." },
-  { who: 'Temel', expr: 'thinking', pose: 'point', emote: 'dots', motion: 'nod', speed: 'slow', text: "And Dursun has been seen diving past the harbour wall. That one never comes back empty handed." },
+  { who: 'Temel', expr: 'happy', pose: 'fish', emote: 'none', motion: 'bob', speed: 'normal', text: "Hamsi season has started. When the anchovies run, the whole village runs with them." },
+  { who: 'Temel', expr: 'curious', pose: 'none', emote: 'question', motion: 'none', speed: 'normal', text: "Hmm... but my old net bag only holds so much. Every fish I carry pulls me down." },
+  { who: 'Temel', expr: 'away', pose: 'none', emote: 'dots', motion: 'nod', speed: 'slow', text: "And Dursun has been seen diving past the harbour wall. That one never comes back empty handed." },
   { who: 'Temel', expr: 'laughing', pose: 'none', emote: 'none', motion: 'laugh', speed: 'fast', text: "Ha! Let him try! Nobody out-dives Temel in his own sea!" },
-  { who: 'Temel', expr: 'cheeky', pose: 'point', emote: 'idea', motion: 'jump', speed: 'normal', text: "So, what do you say? Shall we go down before breakfast?",
+  { who: 'Temel', expr: 'thinking', pose: 'point', emote: 'idea', motion: 'jump', speed: 'normal', text: "So, what do you say? Shall we go down before breakfast?",
     choices: [{ text: 'Dive right now!', goto: 6 }, { text: 'Tea first.', goto: 7 }] },
   { who: 'Temel', expr: 'surprised', pose: 'none', emote: 'exclaim', motion: 'jump', speed: 'fast', text: "Right now? Oh! That's the spirit! Mask on, lamp on, let's go!", goto: 9 },
   { who: 'Temel', expr: 'delighted', pose: 'pour', emote: 'heart', motion: 'none', speed: 'normal', text: "A man after my own heart. Let me pour you one." },
   { who: 'Temel', expr: 'peaceful', pose: 'tea', emote: 'none', motion: 'breathe', speed: 'slow', text: "Ahh... a glass of tea, the smell of the sea. The hamsi can wait five minutes.", tea: true },
   { who: 'Narrator', expr: 'happy', emote: 'none', motion: 'none', speed: 'normal', text: "End of the prototype scene. Tap Edit to change the lines, expressions, poses, emotes and motions." },
 ];
-let script; try { script = JSON.parse(localStorage.getItem('pf_story2') || 'null'); } catch { script = null; }
+let script; try { script = JSON.parse(localStorage.getItem('pf_story3') || 'null'); } catch { script = null; }
 if (!Array.isArray(script)) script = structuredClone(DEFAULT);
-const save = () => { try { localStorage.setItem('pf_story2', JSON.stringify(script)); } catch {} };
+const save = () => { try { localStorage.setItem('pf_story3', JSON.stringify(script)); } catch {} };
 
 // ---------- portrait renderer ----------
 const PW = A.w, PH = A.h, PAD = 34;        // extra room above/right for emotes and motion
 const pc = $('portrait'); pc.width = PW + PAD * 2; pc.height = PH + PAD;
 const px = pc.getContext('2d'); px.imageSmoothingEnabled = true; px.imageSmoothingQuality = 'high';
 let atlas;
-const P = { expr: 'happy', pose: 'none', mouth: 0, talking: false, emote: 'none', emoteT: 0, motion: 'none', motionT: 0, bob: 0, tea: false, teaT: 0, blinkAt: 2500 };
+const P = { expr: 'happy', pose: 'none', talking: false, emote: 'none', emoteT: 0, motion: 'none', motionT: 0, bob: 0, tea: false, teaT: 0 };
 const exprOf = k => EXPR[EXPR_ALIAS[k] || k] || EXPR.happy;
 function layer(name, x, y) { const f = A.f[name]; if (f) px.drawImage(atlas, f[0], f[1], f[2], f[3], x + f[4], y + f[5], f[2], f[3]); }
 // emote icons as tiny pixel maps
@@ -148,21 +145,12 @@ function drawPortrait(t) {
   if (mo === 'jump' && mt < 0.45) dy = -Math.sin(mt / 0.45 * Math.PI) * 10;
   if (mo === 'laugh') dy = P.talking ? (Math.floor(t / 110) % 2) * 2 : Math.sin(t / 260);
   if (mo === 'breathe') dy = Math.sin(t / 900) * 2;
-  if (e.head && P.talking) dy += P.bob;      // whole-head poses have no mouth frames: bob on syllables
   const x = PAD + Math.round(dx), y = PAD + Math.round(dy);
-  // tea loop: hold the glass, and between lines take a sip now and then (hand + glass at the mouth)
+  // tea loop: hold the glass, and between lines take a sip now and then (the sheet's sipping head)
   const sipping = P.tea && !P.talking && ((t - P.teaT) % 5200) > 3400;
-  const pose = sipping ? 'none' : (P.tea && P.pose === 'none' ? 'tea' : P.pose);
+  const pose = sipping || e.head.startsWith('head_sip') ? 'none' : (P.tea && P.pose === 'none' ? 'tea' : P.pose);
   ['shirt', 'vest', 'scarf'].forEach(n => layer(n, x, y));
-  if (e.head && !sipping) layer(e.head, x, y);
-  else {
-    layer('head', x, y);
-    // blink every few seconds when the eyes are open
-    if (t > P.blinkAt + 140) P.blinkAt = t + 2200 + Math.random() * 2600;
-    const blink = t > P.blinkAt && ['open', 'side', 'down', 'worried'].includes(e.eyes);
-    layer('eyes_' + (sipping ? 'closed' : blink ? 'closed' : (e.eyes || 'open')), x, y);
-    layer('mouth_' + (sipping ? 'm_sip' : (e.mouths || ['m0'])[P.mouth] || 'm0'), x, y);
-  }
+  layer(sipping ? 'head_sip' : e.head, x, y + (P.talking ? P.bob : 0));   // the head nods on syllables
   if (POSE_LAYER[pose]) layer(POSE_LAYER[pose], x, y);
   if (P.emote !== 'none' && EM[P.emote]) {
     const et = (t - P.emoteT) / 1000;
@@ -170,21 +158,6 @@ function drawPortrait(t) {
     const s = 4, map = EM[P.emote];
     drawMap(map, PAD + 168 - map[0].length * s, 4 + pop + (P.emote === 'dots' ? 18 : 0), s);
   }
-}
-
-// ---------- lip sync ----------
-// Only the mouth layer changes while he talks; the head stays put.
-const VOWEL = /[aeıioöuüAEIİOÖUÜ]/, WIDE = /[aoAOöÖ!]/;
-function mouthFor(ch) {
-  const e = exprOf(P.expr);
-  if (!e.mouths) return 0;
-  const top = e.mouths.length - 1;
-  let target;
-  if (/[\s.,;:?…\-—"'()]/.test(ch)) target = 0;
-  else if (VOWEL.test(ch)) target = WIDE.test(ch) ? top : Math.max(0, top - 1);
-  else target = Math.min(top, 1);
-  // move at most 2 frames per step so the mouth glides instead of jumping
-  return P.mouth + Math.max(-2, Math.min(2, target - P.mouth));
 }
 
 // ---------- dialogue ----------
@@ -197,12 +170,12 @@ function showLine(i) {
   P.expr = line.expr; P.pose = line.pose || 'none'; P.emote = line.emote || 'none'; P.emoteT = performance.now();
   P.motion = line.motion || 'none'; P.motionT = performance.now();
   P.tea = !!line.tea; P.teaT = performance.now();
-  P.mouth = exprOf(P.expr).idle ?? 0; P.talking = true;
+  P.talking = true;
   $('text').textContent = ''; $('next').style.display = 'none'; $('choices').innerHTML = '';
   highlightTester();
 }
 function finishLine() {
-  typing = false; P.talking = false; $('text').textContent = line.text; P.mouth = exprOf(P.expr).idle ?? 0; P.bob = 0;
+  typing = false; P.talking = false; $('text').textContent = line.text; P.bob = 0;
   if (line.choices?.length) {
     $('choices').innerHTML = line.choices.map((c, k) => `<button data-k="${k}">▸ ${c.text.replace(/</g, '&lt;')}</button>`).join('');
     $('choices').querySelectorAll('button').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); showLine(+line.choices[+b.dataset.k].goto); }));
@@ -223,8 +196,7 @@ function tick(t) {
       const ch = line.text[shown] || ' ';
       shown++;
       $('text').textContent = line.text.slice(0, shown);
-      P.mouth = mouthFor(ch);
-      P.bob = /[\s.,!?]/.test(ch) ? 0 : (shown % 3 === 0 ? 1 : 0);
+      P.bob = /[aeıioöuüAEIİOÖUÜ]/.test(ch) ? 2 : 0;
       if (/[.!?…]/.test(ch) && line.text[shown] === ' ') lastTick = t + sp * 6;   // pause at sentence ends
       if (shown >= line.text.length) finishLine();
     }
