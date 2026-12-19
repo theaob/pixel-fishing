@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Pixel Fishing · Story prototype</title>
-<meta name="claude:search" content="A visual-novel style story scene: a pixel art mustached fisherman in a navy cap, white shirt and vest talks in a dialogue box over a pixel seaside village with his fishing boat rocking at sea, with typewriter text, lip sync, blinking and hand gestures such as waving, pointing and sipping tea. Tap to advance, pick choices, switch his expressions, and edit the script with emotes, poses and motions.">
+<meta name="claude:search" content="A visual-novel style story scene: a cartoon mustached fisherman in a flat cap, striped shirt and vest talks in a dialogue box over a pixel seaside village, with typewriter text, lip sync, blinking and hand gestures such as waving, pointing and sipping tea. Tap to advance, pick choices, switch his expressions, and edit the script with emotes, poses and motions.">
 <style>
 @font-face{font-family:px;src:local('Courier New')}
 :root{--ink:#060406;--panel:#15203b;--panel2:#242f4e;--brass:#fab559;--cream:#fae0b5;--red:#9e0f03;--sea:#2b3a62}
@@ -19,8 +19,8 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 button.on{background:var(--brass);color:var(--ink)}
 #scene{position:relative;z-index:1;flex:1}
 #box{position:relative;z-index:2;margin:0 auto calc(10px + env(safe-area-inset-bottom));width:calc(100% - 16px);max-width:720px;cursor:pointer}
-#portraitWrap{position:absolute;left:-10px;bottom:calc(100% - 30px);width:min(78vw,370px);z-index:1;pointer-events:none}
-#portrait{display:block;width:100%;height:auto;image-rendering:pixelated}
+#portraitWrap{position:absolute;left:-4px;bottom:calc(100% - 26px);width:min(70vw,340px);z-index:1;pointer-events:none}
+#portrait{display:block;width:100%;height:auto}
 #dlg{position:relative;z-index:2;min-height:140px;background:var(--panel);border:4px solid var(--ink);box-shadow:inset 0 0 0 3px var(--sea),0 6px 0 rgba(0,0,0,.45);padding:18px 16px 26px 16px;position:relative}
 #name{position:absolute;top:-20px;right:18px;background:var(--brass);color:var(--ink);border:3px solid var(--ink);padding:2px 10px;font-weight:800;letter-spacing:.5px}
 #text{font-size:clamp(15px,4.2vw,19px);line-height:1.38;min-height:4.2em;white-space:pre-wrap}
@@ -74,31 +74,24 @@ const load = src => new Promise(r => { const i = new Image(); i.onload = () => r
 // Layered face from the character sheet: a locked head with swappable eyes and mouth (lip sync),
 // or a whole alternative head for poses the layers can't make. mouths: closed → wide open.
 const EXPR = {
-  happy:     { label: 'Happy',     eyes: 'open',    mouths: ['m0', 'm1', 'm2', 'm4'], idle: 0 },
-  grin:      { label: 'Grin',      eyes: 'open',    mouths: ['m5', 'm4', 'm6'], idle: 0 },
-  cheeky:    { label: 'Cheeky',    eyes: 'raised',  mouths: ['m0', 'm1', 'm5'], idle: 0 },
-  curious:   { label: 'Curious',   eyes: 'right',   mouths: ['m0', 'm1', 'm2'], idle: 0 },
-  shifty:    { label: 'Shifty',    eyes: 'left',    mouths: ['m0', 'm1', 'm2'], idle: 0 },
-  worried:   { label: 'Worried',   eyes: 'worried', mouths: ['m1', 'm2', 'm3'], idle: 0 },
-  surprised: { label: 'Surprised', eyes: 'wide',    mouths: ['m3', 'm2', 'm6'], idle: 0 },
-  annoyed:   { label: 'Annoyed',   eyes: 'angry',   mouths: ['m1', 'm2', 'm4'], idle: 0 },
-  sleepy:    { label: 'Sleepy',    eyes: 'half',    mouths: ['m0', 'm1'], idle: 0 },
-  peaceful:  { label: 'Peaceful',  eyes: 'sleepy',  mouths: ['m0', 'm1'], idle: 0, motion: 'breathe' },
-  laughing:  { label: 'Laughing',  head: 'expr_laugh', motion: 'laugh' },
-  delighted: { label: 'Delighted', head: 'expr_smile' },
-  content:   { label: 'Content',   head: 'expr_content' },
-  shocked:   { label: 'Shocked',   head: 'expr_surprised' },
-  fretting:  { label: 'Fretting',  head: 'expr_worried' },
-  angry:     { label: 'Angry',     head: 'expr_angry' },
-  thinking:  { label: 'Thinking',  head: 'head_q1' },
+  happy:     { label: 'Happy',     eyes: 'open',    mouths: ['m0', 'm1', 'm2', 'm3', 'm4', 'm5'], idle: 0 },
+  grin:      { label: 'Grin',      eyes: 'open',    mouths: ['m1', 'm2', 'm3'], idle: 0 },
+  laughing:  { label: 'Laughing',  eyes: 'closed2', mouths: ['m3', 'm4', 'm5'], idle: 1, motion: 'laugh' },
+  cheeky:    { label: 'Cheeky',    eyes: 'squint',  mouths: ['m1', 'm2', 'm3'], idle: 1 },
   wondering: { label: 'Wondering', head: 'head_q2' },
+  curious:   { label: 'Curious',   eyes: 'side',    mouths: ['m0', 'm1', 'm2'], idle: 0 },
+  shifty:    { label: 'Shifty',    eyes: 'down',    mouths: ['m0', 'm1', 'm2'], idle: 0 },
+  worried:   { label: 'Worried',   eyes: 'worried', mouths: ['m0', 'm1', 'm2'], idle: 0 },
+  surprised: { label: 'Surprised', eyes: 'wide',    mouths: ['m_blow', 'm2', 'm3'], idle: 0 },
+  peaceful:  { label: 'Peaceful',  eyes: 'closed',  mouths: ['m0', 'm1'], idle: 0, motion: 'breathe' },
+  angry:     { label: 'Angry',     head: 'head_angry' },
+  delighted: { label: 'Delighted', head: 'head_happy' },
+  thinking:  { label: 'Thinking',  head: 'head_q1' },
   away:      { label: 'Looking away', head: 'head_side' },
-  turned:    { label: 'Turned away', head: 'head_back' },
 };
-const POSES = { none: 'None', wave: 'Wave', point: 'Point', tea: 'Tea glass' };
-// a gesture arm replaces his right sleeve; the left hand stays at his side
-const POSE_LAYER = { wave: 'pose_wave', point: 'pose_point', tea: 'pose_tea' };
-const POSE_ALIAS = { saucer: 'tea', pour: 'tea', fish: 'point', rope: 'point' };   // poses from older scripts
+const POSES = { none: 'None', wave: 'Wave', point: 'Point', tea: 'Tea glass', saucer: 'Tea on saucer', pour: 'Pour tea', fish: 'Show fish', rope: 'Rope' };
+// gesture arms come out of his right shirt sleeve; the other hand rests on his hip
+const POSE_LAYER = { wave: 'pose_wave', point: 'pose_point', tea: 'pose_tea', saucer: 'pose_saucer', pour: 'pose_pour', fish: 'pose_fish', rope: 'pose_rope' };
 const EMOTES = ['none', 'exclaim', 'question', 'music', 'dots', 'sweat', 'anger', 'heart', 'idea'];
 const MOTIONS = ['none', 'bob', 'nod', 'shake', 'jump', 'laugh', 'breathe'];
 const EXPR_ALIAS = { serious: 'thinking' }; // expressions from the first version of the script
@@ -107,25 +100,25 @@ const SPEEDS = { slow: 55, normal: 32, fast: 16 };
 // ---------- default script ----------
 const DEFAULT = [
   { who: 'Temel', expr: 'happy', pose: 'wave', emote: 'music', motion: 'none', speed: 'normal', text: "Günaydın! Good morning! The sea is flat as a tea tray today." },
-  { who: 'Temel', expr: 'grin', pose: 'point', emote: 'none', motion: 'bob', speed: 'normal', text: "Hamsi season has started. When the anchovies run, the whole village runs with them." },
+  { who: 'Temel', expr: 'grin', pose: 'fish', emote: 'none', motion: 'bob', speed: 'normal', text: "Hamsi season has started. When the anchovies run, the whole village runs with them." },
   { who: 'Temel', expr: 'worried', pose: 'none', emote: 'question', motion: 'none', speed: 'normal', text: "Hmm... but my old net bag only holds so much. Every fish I carry pulls me down." },
   { who: 'Temel', expr: 'thinking', pose: 'point', emote: 'dots', motion: 'nod', speed: 'slow', text: "And Dursun has been seen diving past the harbour wall. That one never comes back empty handed." },
   { who: 'Temel', expr: 'laughing', pose: 'none', emote: 'none', motion: 'laugh', speed: 'fast', text: "Ha! Let him try! Nobody out-dives Temel in his own sea!" },
   { who: 'Temel', expr: 'cheeky', pose: 'point', emote: 'idea', motion: 'jump', speed: 'normal', text: "So, what do you say? Shall we go down before breakfast?",
     choices: [{ text: 'Dive right now!', goto: 6 }, { text: 'Tea first.', goto: 7 }] },
   { who: 'Temel', expr: 'surprised', pose: 'none', emote: 'exclaim', motion: 'jump', speed: 'fast', text: "Right now? Oh! That's the spirit! Mask on, lamp on, let's go!", goto: 9 },
-  { who: 'Temel', expr: 'delighted', pose: 'tea', emote: 'heart', motion: 'none', speed: 'normal', text: "A man after my own heart. Let me pour you one." },
+  { who: 'Temel', expr: 'delighted', pose: 'pour', emote: 'heart', motion: 'none', speed: 'normal', text: "A man after my own heart. Let me pour you one." },
   { who: 'Temel', expr: 'peaceful', pose: 'tea', emote: 'none', motion: 'breathe', speed: 'slow', text: "Ahh... a glass of tea, the smell of the sea. The hamsi can wait five minutes.", tea: true },
   { who: 'Narrator', expr: 'happy', emote: 'none', motion: 'none', speed: 'normal', text: "End of the prototype scene. Tap Edit to change the lines, expressions, poses, emotes and motions." },
 ];
-let script; try { script = JSON.parse(localStorage.getItem('pf_story5') || 'null'); } catch { script = null; }
+let script; try { script = JSON.parse(localStorage.getItem('pf_story4') || 'null'); } catch { script = null; }
 if (!Array.isArray(script)) script = structuredClone(DEFAULT);
-const save = () => { try { localStorage.setItem('pf_story5', JSON.stringify(script)); } catch {} };
+const save = () => { try { localStorage.setItem('pf_story4', JSON.stringify(script)); } catch {} };
 
 // ---------- portrait renderer ----------
 const PW = A.w, PH = A.h, PAD = 34;        // extra room above/right for emotes and motion
 const pc = $('portrait'); pc.width = PW + PAD * 2; pc.height = PH + PAD;
-const px = pc.getContext('2d'); px.imageSmoothingEnabled = false;   // pixel art: keep the pixels crisp
+const px = pc.getContext('2d'); px.imageSmoothingEnabled = true; px.imageSmoothingQuality = 'high';
 let atlas;
 const P = { expr: 'happy', pose: 'none', mouth: 0, talking: false, emote: 'none', emoteT: 0, motion: 'none', motionT: 0, bob: 0, tea: false, teaT: 0, blinkAt: 2500 };
 const exprOf = k => EXPR[EXPR_ALIAS[k] || k] || EXPR.happy;
@@ -159,32 +152,29 @@ function drawPortrait(t) {
   if (mo === 'breathe') dy = Math.sin(t / 900) * 2;
   if (e.head && P.talking) dy += P.bob;      // whole-head poses have no mouth frames: bob on syllables
   const x = PAD + Math.round(dx), y = PAD + Math.round(dy);
-  // tea loop: hold the glass, and between lines take a sip now and then (hand and glass at his mouth)
+  // tea loop: hold the glass, and between lines take a sip now and then (hand + glass at the mouth)
   const sipping = P.tea && !P.talking && ((t - P.teaT) % 5200) > 3400;
-  const p0 = POSE_ALIAS[P.pose] || P.pose;
-  const pose = sipping ? 'sip' : (P.tea && p0 === 'none' ? 'tea' : p0);
-  const arm = pose === 'sip' ? 'pose_sip' : POSE_LAYER[pose];
-  layer('hand_l', x, y);
-  if (!arm) layer('hand_r', x, y);
-  layer(arm ? 'torso_cut' : 'torso', x, y);
-  if (arm && pose !== 'sip') layer(arm, x, y);
-  if (e.head && !sipping) layer(e.head, x, y);
+  const pose = sipping ? 'none' : (P.tea && P.pose === 'none' ? 'tea' : P.pose);
+  const sipHand = sipping || (e.head || '').startsWith('head_sip');   // the sipping heads bring their own hand
+  if (!sipHand) layer('rest_l', x, y);
+  if (POSE_LAYER[pose] && pose !== 'pour') layer(POSE_LAYER[pose], x, y); else layer('rest_r', x, y);   // arms sit under the sleeves
+  ['shirt', 'vest', 'scarf'].forEach(n => layer(n, x, y));
+  if (sipping) layer('head_sip', x, y);   // the sheet's whole sipping head: hand and glass at his mouth
+  else if (e.head) layer(e.head, x, y);
   else {
-    const ex = sipping ? EXPR.peaceful : e;
-    layer('face', x, y);
+    layer('head', x, y);
     // blink every few seconds when the eyes are open
     if (t > P.blinkAt + 140) P.blinkAt = t + 2200 + Math.random() * 2600;
-    const blink = t > P.blinkAt && ['open', 'right', 'left', 'worried', 'raised', 'wide'].includes(ex.eyes);
-    layer('eyes_' + (blink ? 'sleepy' : (ex.eyes || 'open')), x, y);
-    layer('mouth_' + ((ex.mouths || ['m0'])[sipping ? 0 : P.mouth] || 'm0'), x, y);
-    layer('nose', x, y);
+    const blink = t > P.blinkAt && ['open', 'side', 'down', 'worried'].includes(e.eyes);
+    layer('eyes_' + (blink ? 'closed' : (e.eyes || 'open')), x, y);
+    layer('mouth_' + ((e.mouths || ['m0'])[P.mouth] || 'm0'), x, y);
   }
-  if (pose === 'sip') layer('pose_sip', x, y);
+  if (pose === 'pour') layer('pose_pour', x, y);   // teapot and glass in front of him
   if (P.emote !== 'none' && EM[P.emote]) {
     const et = (t - P.emoteT) / 1000;
     const pop = et < 0.18 ? Math.round((1 - et / 0.18) * -6) : Math.round(Math.sin(t / 300));
     const s = 4, map = EM[P.emote];
-    drawMap(map, PAD + 222 - map[0].length * s, 14 + pop + (P.emote === 'dots' ? 18 : 0), s);
+    drawMap(map, PAD + 168 - map[0].length * s, 4 + pop + (P.emote === 'dots' ? 18 : 0), s);
   }
 }
 
@@ -284,11 +274,6 @@ function drawBg(t) {
   }
   bx.fillStyle = '#bcd2ec';
   for (let k = 0; k < 26; k++) { const y = hz + 4 + (k * 37 % (H - hz - 30)); const x = ((k * 71 + t / (60 + k % 5 * 20)) % (W + 20)) - 10; bx.fillRect(x | 0, y, 6 + k % 3 * 2, 1); }
-  // Temel's boat rocking out at sea (6-frame motion from the sheet)
-  if (atlas) {
-    const k = 1 + Math.floor(t / 170) % 6, f = A.f['boat_' + k], bw = Math.round(f[2] * 0.34), bh = Math.round(f[3] * 0.34);
-    bx.drawImage(atlas, f[0], f[1], f[2], f[3], Math.round(W * 0.7 - bw / 2), hz - bh + 22, bw, bh);
-  }
   // gull
   const gx = ((t / 50) % (W + 40)) - 20, gy = 60 + Math.sin(t / 700) * 8, wing = Math.floor(t / 220) % 2;
   bx.fillStyle = '#f3efe5'; bx.fillRect(gx | 0, gy | 0, 3, 1); bx.fillRect((gx - 3) | 0, (gy - wing) | 0, 3, 1); bx.fillRect((gx + 3) | 0, (gy - wing) | 0, 3, 1);
