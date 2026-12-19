@@ -90,7 +90,8 @@ const EXPR = {
   away:      { label: 'Looking away', head: 'head_side' },
 };
 const POSES = { none: 'None', wave: 'Wave', point: 'Point', tea: 'Tea glass', saucer: 'Tea on saucer', pour: 'Pour tea', fish: 'Show fish', rope: 'Rope' };
-const POSE_LAYER = { wave: 'arm_wave', point: 'arm_point', tea: 'arm_tea', saucer: 'arm_saucer', pour: 'pour', fish: 'arm_fish', rope: 'arm_rope' };
+// gesture arms come out of his right shirt sleeve; the other hand rests on his hip
+const POSE_LAYER = { wave: 'pose_wave', point: 'pose_point', tea: 'pose_tea', saucer: 'pose_saucer', pour: 'pose_pour', fish: 'pose_fish', rope: 'pose_rope' };
 const EMOTES = ['none', 'exclaim', 'question', 'music', 'dots', 'sweat', 'anger', 'heart', 'idea'];
 const MOTIONS = ['none', 'bob', 'nod', 'shake', 'jump', 'laugh', 'breathe'];
 const EXPR_ALIAS = { serious: 'thinking' }; // expressions from the first version of the script
@@ -154,6 +155,9 @@ function drawPortrait(t) {
   // tea loop: hold the glass, and between lines take a sip now and then (hand + glass at the mouth)
   const sipping = P.tea && !P.talking && ((t - P.teaT) % 5200) > 3400;
   const pose = sipping ? 'none' : (P.tea && P.pose === 'none' ? 'tea' : P.pose);
+  const sipHand = sipping || (e.head || '').startsWith('head_sip');   // the sipping heads bring their own hand
+  if (!sipHand) layer('rest_l', x, y);
+  if (POSE_LAYER[pose] && pose !== 'pour') layer(POSE_LAYER[pose], x, y); else layer('rest_r', x, y);   // arms sit under the sleeves
   ['shirt', 'vest', 'scarf'].forEach(n => layer(n, x, y));
   if (sipping) layer('head_sip', x, y);   // the sheet's whole sipping head: hand and glass at his mouth
   else if (e.head) layer(e.head, x, y);
@@ -165,7 +169,7 @@ function drawPortrait(t) {
     layer('eyes_' + (blink ? 'closed' : (e.eyes || 'open')), x, y);
     layer('mouth_' + ((e.mouths || ['m0'])[P.mouth] || 'm0'), x, y);
   }
-  if (POSE_LAYER[pose]) layer(POSE_LAYER[pose], x, y);
+  if (pose === 'pour') layer('pose_pour', x, y);   // teapot and glass in front of him
   if (P.emote !== 'none' && EM[P.emote]) {
     const et = (t - P.emoteT) / 1000;
     const pop = et < 0.18 ? Math.round((1 - et / 0.18) * -6) : Math.round(Math.sin(t / 300));

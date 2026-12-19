@@ -12,4 +12,4 @@ python3 story_atlas.py /tmp/parts /tmp/align.json /tmp/story_assets.json /tmp/pr
 python3 build_story.py story.src.html /tmp/story_assets.json ../../prototype/story.html
 ```
 
-The portrait is layered: body (shirt, vest, scarf), then the locked front head with eye frames (blinking) and mouth frames (lip sync) laid over it as soft oval patches colour-matched to his skin (`face_layers.py`), or a whole alternative head from the sheet (angry, delighted, thinking, wondering, looking away, sipping), then an arm pose (wave, point, tea, saucer, pour, fish, rope).
+The portrait is layered: body (shirt, vest, scarf), then the locked front head with eye frames (blinking) and mouth frames (lip sync) laid over it as soft oval patches colour-matched to his skin (`face_layers.py`), or a whole alternative head from the sheet (angry, delighted, thinking, wondering, looking away, sipping), then the arms: each is turned around its cut end and pinned under a shirt sleeve; one hand gestures (wave, point, tea, saucer, fish, rope) while the other rests on his hip, and the teapot pour sits in front.
