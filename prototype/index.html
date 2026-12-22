@@ -121,7 +121,7 @@ const UP = {
   suit: { label: 'Wetsuit', vals: ['Basic suit', 'Thermal suit', 'Pressure suit', 'Deep suit'], depth: [30, 55, 80, 110], cost: [0, 180, 450, 950], fmt: v => v + ' · ' + UP.suit.depth[UP.suit.vals.indexOf(v)] + ' m' },
   lamp: { label: 'Lamp', vals: ['Torch', 'Dive lamp', 'Floodlight', 'Deep beacon'], range: [8, 12, 16, 22], ang: [0.4, 0.5, 0.62, 0.75], cost: [0, 100, 350, 800], fmt: v => v },
 };
-let save = { coins: 0, suit: 0, harpoon: 0, bag: 0, tank: 0, lamp: 0, best: 0, dives: 0 };
+let save = { coins: 0, suit: 0, harpoon: 0, bag: 0, tank: 0, lamp: 0, best: 0, dives: 0, site: 0 };
 try { const s = JSON.parse(localStorage.getItem('pf-save') || 'null'); if (s) save = { ...save, ...s }; } catch (e) {}
 const persist = () => { try { localStorage.setItem('pf-save', JSON.stringify(save)); } catch (e) {} };
 const bagLimit = () => UP.bag.vals[save.bag];
@@ -215,59 +215,178 @@ const rays = [];
   }
 }
 
+// ---------- Map generator ----------
+// planSite(seed) decides everything about a dive site without touching the scene, so the harbour menu can
+// describe a site before it is built. The same seed always gives the same site. buildSite(site) then
+// reshapes one fixed set of meshes, so a new map allocates almost nothing on the GPU.
+const SEA_X = 58, GRID = 76; // half width of the playable water and of the modelled sea floor
+const MAX_SLOPE = 2.5;       // steepest wall, in metres down per metre across
+const BOAT_X = -1.9;
+const seeded = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const span = (rnd, a, b) => a + rnd() * (b - a);
+const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
+
+// Sea floor shapes: each returns [x, depth] points from the village shore (left) to the open sea (right)
+const SITE_SHAPES = {
+  slope: { label: 'Long slope', nouns: ['Yamaç', 'Kıyı'], points: (r, deep) => {
+    const p = r(0.9, 1.7), top = r(6, 9);
+    return Array.from({ length: 13 }, (_, i) => [-58 + i * 116 / 12, top + (deep - top) * Math.pow(i / 12, p)]);
+  } },
+  terraces: { label: 'Terraces', nouns: ['Basamak', 'Set'], points: (r, deep) => {
+    const n = Math.round(r(4, 5)), pts = [], w = 116 / n;
+    for (let i = 0; i < n; i++) {
+      const d = 9 + (deep - 9) * Math.pow(i / (n - 1), 1.15) + (i && i < n - 1 ? r(-3, 3) : 0), x = -58 + i * w;
+      pts.push([x + (i ? w * r(0.3, 0.42) : 0), d], [x + w, d + r(-1, 2.5)]);
+    }
+    return pts;
+  } },
+  canyon: { label: 'Canyon', nouns: ['Yarık', 'Boğaz'], points: (r, deep) => {
+    const c = r(8, 20), half = r(6, 9), rim = r(18, 26), far = r(30, 42);
+    return [[-58, r(6, 9)], [c - half - 27, rim], [c - half, deep - 3], [c + half, deep], [Math.min(56, c + half + 25), far], [58, far + 2]];
+  } },
+  seamount: { label: 'Seamount', nouns: ['Tepe', 'Kaya'], points: (r, deep) => {
+    const c = r(17, 27), top = r(11, 18), half = r(4, 7), valley = r(48, 60);
+    return [[-58, r(6, 9)], [-32, r(18, 26)], [c - half - 24, valley], [c - half - 18, valley + 2], [c - half, top], [c + half, top + r(0, 3)], [Math.min(57, c + half + 29), deep], [58, deep]].sort((a, b) => a[0] - b[0]);
+  } },
+  dropoff: { label: 'Drop-off', nouns: ['Uçurum', 'Duvar'], points: (r, deep) => {
+    const e = r(-14, 6), d = r(16, 24);
+    return [[-58, r(6, 9)], [e - 12, d - 3], [e, d], [e + 31, deep - 6], [58, deep]];
+  } },
+  broken: { label: 'Broken ground', nouns: ['Taşlık', 'Kayalık'], points: (r, deep) => {
+    const pts = [[-58, r(6, 9)]]; let side = r(0, 1) < 0.5 ? -1 : 1;
+    for (let x = -48; x < 40; x += r(8, 13)) { const u = (x + 58) / 98; pts.push([x, Math.max(7, 9 + (deep - 14) * Math.pow(u, 1.2) + side * r(4, 11) * Math.min(1, u * 3))]); side = -side; }
+    return [...pts, [42, deep], [54, deep - r(0, 8)], [58, deep - 6]];
+  } },
+};
+// What grows and lies on the floor: multipliers on the usual amount of each thing
+const COVERS = [
+  { label: 'eelgrass meadows', grass: 1.6, kelp: 0.5, algae: 0.8, mussel: 0.7, rock: 0.6 },
+  { label: 'kelp forest', grass: 0.7, kelp: 2, algae: 1, mussel: 0.8, rock: 0.8 },
+  { label: 'boulder fields', grass: 0.4, kelp: 0.7, algae: 1.3, mussel: 1.2, rock: 1.9 },
+  { label: 'mussel banks', grass: 0.7, kelp: 0.6, algae: 0.8, mussel: 2.2, rock: 0.9 },
+  { label: 'red algae gardens', grass: 0.6, kelp: 0.8, algae: 2.4, mussel: 1, rock: 1 },
+];
+const GROUNDS = [ // sand near the shore, silt further out, growth patches, cut face
+  [0xd9bd82, 0x8f8468, 0x6f8a55, 0xb0946a], [0xcfc7ae, 0x7f8a88, 0x66865c, 0x9a9684],
+  [0xa79c8a, 0x5f646c, 0x5c7a58, 0x7c7672], [0xd6a878, 0x94705c, 0x7d8a4e, 0xa87a58],
+];
+const LANDMARKS = { wreck: 'sunken boat', arch: 'stone arch', amphorae: 'old amphorae', spires: 'rock spires' };
+const SITE_WORDS = ['Kara', 'Ak', 'Kızıl', 'Sivri', 'Eski', 'Uzun', 'Yeşil', 'Mavi', 'Sessiz', 'Koca', 'Yalnız', 'Puslu'];
+const newSeed = () => 1 + Math.floor(Math.random() * 99999);
+
+const floorAt = (floor, x) => { const p = clamp(x + GRID, 0, GRID * 2 - 0.001), i = Math.floor(p); return lerp(floor[i], floor[i + 1], p - i); };
+function planSite(seed) {
+  const rnd = seeded(seed), r = (a, b) => span(rnd, a, b);
+  const type = pick(rnd, Object.keys(SITE_SHAPES)), shape = SITE_SHAPES[type], pts = shape.points(r, r(84, 100));
+  // sample the points every metre, round off the corners and add ripples
+  const N = GRID * 2 + 1, raw = [], floor = new Float32Array(N);
+  for (let i = 0, k = 0; i < N; i++) {
+    const x = clamp(i - GRID, -SEA_X, SEA_X);
+    while (k < pts.length - 2 && x > pts[k + 1][0]) k++;
+    const [x0, d0] = pts[k], [x1, d1] = pts[k + 1];
+    raw.push(lerp(d0, d1, clamp((x - x0) / Math.max(0.01, x1 - x0), 0, 1)));
+  }
+  const ph = [r(0, 6), r(0, 6), r(0, 6)], rough = r(0.5, 1.3);
+  for (let i = 0; i < N; i++) {
+    let s = 0; for (let j = -2; j <= 2; j++) s += raw[clamp(i + j, 0, N - 1)];
+    const x = i - GRID, open = 1 - smooth(6, 9, Math.abs(x - BOAT_X)); // the boat always has clear water under its rope
+    const h = -s / 5 + (Math.sin(x * 0.35 + ph[0]) * 1.2 + Math.sin(x * 0.11 + ph[1]) * 1.6 + Math.sin(x * 0.83 + ph[2]) * 0.5) * rough;
+    floor[i] = clamp(h, -103, lerp(-5, -10, open));
+  }
+  // no wall steeper than MAX_SLOPE, so the diver can always slide up and over it
+  for (let i = 1; i < N; i++) floor[i] = Math.min(floor[i], floor[i - 1] + MAX_SLOPE);
+  for (let i = N - 2; i >= 0; i--) floor[i] = Math.min(floor[i], floor[i + 1] + MAX_SLOPE);
+  // landmarks stand on the flattest free spots, spread out along the map
+  const marks = [], kinds = Object.keys(LANDMARKS).sort(() => rnd() - 0.5).slice(0, rnd() < 0.5 ? 2 : 3);
+  for (const kind of kinds) {
+    let best = null;
+    for (let i = 0; i < 30; i++) {
+      const x = r(-46, 48), y = floorAt(floor, x), tilt = Math.max(Math.abs(floorAt(floor, x + 3) - y), Math.abs(floorAt(floor, x - 3) - y)) / 3;
+      if (y > -13 || tilt > 1.3 || marks.some(m => Math.abs(m.x - x) < 15)) continue;
+      if (!best || tilt < best.tilt) best = { kind, x, tilt };
+    }
+    if (best) marks.push(best);
+  }
+  return { seed, type, label: shape.label, name: `${pick(rnd, SITE_WORDS)} ${pick(rnd, shape.nouns)}`, floor, marks,
+    depth: Math.round(-Math.min(...floor.slice(GRID - SEA_X, GRID + SEA_X + 1))), cover: pick(rnd, COVERS), ground: pick(rnd, GROUNDS), plenty: pick(rnd, Object.keys(FISH)), rough };
+}
+const fishCount = key => Math.round(FISH[key].count * (site.plenty === key ? 1.5 : 0.9));
+
 // ---------- World ----------
-const SEA_X = 58;
-// shallow reef on the village side (left), deepening to the open sea (right)
-const seabedY = x => -6 - Math.pow(clamp((x + 58) / 116, 0, 1), 1.3) * 94 + Math.sin(x * 0.35) * 1.2 + Math.sin(x * 0.11 + 1) * 2.2;
+let site = planSite(save.site || (save.site = newSeed()));
+const seabedY = x => floorAt(site.floor, x);
+const slopeAt = x => (seabedY(x + 0.5) - seabedY(x - 0.5));
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const backY = (x, z) => seabedY(x) + (z < -1 ? (-1 - z) * 0.35 : 0);
 const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
 
 const groundY = (x, z) => backY(x, z) - 0.3 + Math.sin(x * 1.7 + z * 2.3) * 0.35;
 const FRONT = 0.8; // the sea floor is cut just in front of the play plane, showing its layers
+const builders = []; // each one refits its part of the scene to the current site
+const reshaped = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; scene.add(m); return m; }; // bounds change with every site
 { // seabed strip, rising behind the play plane for parallax
-  const g = new THREE.PlaneGeometry(136, 26, 136, 13); g.rotateX(-Math.PI / 2);
-  const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
-  const sand = new THREE.Color(0xd9bd82), silt = new THREE.Color(0x8f8468), weed = new THREE.Color(0x6f8a55);
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i) - 13 + FRONT;
-    p.setY(i, groundY(x, z)); p.setZ(i, z);
-    c.copy(sand).lerp(silt, smooth(-20, 45, x)).lerp(weed, smooth(0.35, 1, Math.sin(x * 0.5 + z * 0.4) * Math.sin(z * 0.6 - x * 0.2)) * 0.7);
-    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
-  scene.add(new THREE.Mesh(g, seaMat(lam(0xffffff, { vertexColors: true }))));
-  const wp = [], wu = [], wi = [];
-  for (let i = 0; i <= 136; i++) {
-    const x = i - 68, top = groundY(x, FRONT);
-    wp.push(x, top, FRONT, x, top - 60, FRONT); wu.push(0, 0, 0, 60);
-    if (i < 136) { const v = i * 2; wi.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); }
-  }
-  const w = new THREE.BufferGeometry();
-  w.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); w.setAttribute('uv', new THREE.Float32BufferAttribute(wu, 2)); w.setIndex(wi); w.computeVertexNormals();
-  scene.add(new THREE.Mesh(w, seaMat(lam(0xb0946a), { wall: true })));
-}
-{ // distant ridges, hazy silhouettes that give the open water some depth
-  for (const [z, lift, amp, color] of [[-27, 9, 5, 0x3c6a6a], [-36, 15, 7, 0x35606a]]) {
-    const pts = [], idx = [];
-    for (let i = 0; i <= 90; i++) {
-      const x = (i - 45) * 2.2, y = seabedY(clamp(x, -60, 60)) + lift + (Math.sin(x * 0.21 + z) + Math.sin(x * 0.53 + z * 2) * 0.5 + (hash(i + z) - 0.5)) * amp;
-      pts.push(x, Math.min(y, -2.5), z, x, -130, z);
-      if (i < 90) { const v = i * 2; idx.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); }
+  const g = new THREE.PlaneGeometry(GRID * 2, 26, GRID * 2, 13); g.rotateX(-Math.PI / 2); g.translate(0, 0, FRONT - 13);
+  const p = g.attributes.position, c = new THREE.Color(), sand = new THREE.Color(), silt = new THREE.Color(), weed = new THREE.Color();
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 3), 3));
+  reshaped(g, seaMat(lam(0xffffff, { vertexColors: true })));
+  const w = new THREE.BufferGeometry(), wu = [], wi = [], wallMat = seaMat(lam(0xffffff), { wall: true });
+  for (let i = 0; i <= GRID * 2; i++) { wu.push(0, 0, 0, 60); if (i < GRID * 2) { const v = i * 2; wi.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); } }
+  w.setAttribute('position', new THREE.BufferAttribute(new Float32Array((GRID * 2 + 1) * 6), 3)); w.setAttribute('uv', new THREE.Float32BufferAttribute(wu, 2)); w.setIndex(wi);
+  const wp = w.attributes.position; w.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(wp.count * 3).fill(0.577), 3));
+  reshaped(w, wallMat);
+  builders.push(() => {
+    sand.set(site.ground[0]); silt.set(site.ground[1]); weed.set(site.ground[2]); wallMat.color.set(site.ground[3]);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      p.setY(i, groundY(x, z));
+      c.copy(sand).lerp(silt, smooth(22, 62, -seabedY(x))).lerp(weed, smooth(0.35, 1, Math.sin(x * 0.5 + z * 0.4 + site.seed) * Math.sin(z * 0.6 - x * 0.2)) * 0.7);
+      g.attributes.color.setXYZ(i, c.r, c.g, c.b);
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); g.computeVertexNormals();
-    scene.add(new THREE.Mesh(g, lam(color)));
+    for (let i = 0; i <= GRID * 2; i++) { const x = i - GRID, top = groundY(x, FRONT); wp.setXYZ(i * 2, x, top, FRONT); wp.setXYZ(i * 2 + 1, x, top - 60, FRONT); }
+    p.needsUpdate = g.attributes.color.needsUpdate = wp.needsUpdate = true;
+  });
+}
+// distant ridges, hazy silhouettes that give the open water some depth
+for (const [z, lift, amp, color] of [[-27, 9, 5, 0x3c6a6a], [-36, 15, 7, 0x35606a]]) {
+  const g = new THREE.BufferGeometry(), idx = [], p = new THREE.BufferAttribute(new Float32Array(91 * 6), 3);
+  for (let i = 0; i < 90; i++) { const v = i * 2; idx.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); }
+  g.setAttribute('position', p); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(91 * 6).fill(0.577), 3)); g.setIndex(idx);
+  reshaped(g, lam(color));
+  builders.push(() => {
+    for (let i = 0; i <= 90; i++) {
+      const x = (i - 45) * 2.2; let base = 0; for (let j = -2; j <= 2; j++) base += seabedY(clamp(x + j * 4, -60, 60)) / 5;
+      const y = base + lift + (Math.sin(x * 0.21 + z + site.seed) + Math.sin(x * 0.53 + z * 2) * 0.5 + (hash(i + z + site.seed % 97) - 0.5)) * amp;
+      p.setXYZ(i * 2, x, Math.min(y, -2.5), z); p.setXYZ(i * 2 + 1, x, -130, z);
+    }
+    p.needsUpdate = true;
+  });
+}
+// Everything small on the floor is drawn from fixed-size instanced pools: put() adds one copy, used up to the pool's size
+const spot = new THREE.Object3D(), tint = new THREE.Color();
+function pool(geo, mat, cap) {
+  const m = new THREE.InstancedMesh(geo, mat, cap); m.count = 0; m.frustumCulled = false; scene.add(m);
+  builders.push(() => { m.count = 0; });
+  return (x, y, z, sx, sy, sz, rx, ry, rz, color) => {
+    if (m.count >= cap) return;
+    spot.position.set(x, y, z); spot.scale.set(sx, sy, sz); spot.rotation.set(rx, ry, rz); spot.updateMatrix();
+    if (color !== undefined) { m.setColorAt(m.count, tint.set(color)); m.instanceColor.needsUpdate = true; }
+    m.setMatrixAt(m.count++, spot.matrix); m.instanceMatrix.needsUpdate = true;
+  };
+}
+// a spot on the floor whose depth suits what grows there, or null if this site has none
+function findX(rnd, d0, d1, maxSlope = 9) {
+  for (let i = 0; i < 30; i++) { const x = span(rnd, -57, 57), d = -seabedY(x); if (d >= d0 && d <= d1 && Math.abs(slopeAt(x)) <= maxSlope) return x; }
+  return null;
+}
+const rockGeo = new THREE.DodecahedronGeometry(1, 0), ROCKS = [0x6f7d76, 0x84806f, 0x5f7280];
+const putRock = pool(rockGeo, seaMat(lam(0xffffff)), 230);
+builders.push(() => {
+  const rnd = seeded(site.seed + 1), n = 70 * site.cover.rock;
+  for (let i = 0; i < n; i++) {
+    const x = span(rnd, -62, 62), z = span(rnd, -14, -1.5), r = span(rnd, 0.5, z < -4 ? 2.8 : 1.8);
+    putRock(x, backY(x, z) + r * 0.3, z, r, r * span(rnd, 0.6, 1.2), r, span(rnd, 0, 3), span(rnd, 0, 3), 0, ROCKS[i % 3]);
   }
-}
-const rockGeo = new THREE.DodecahedronGeometry(1, 0), rockMats = [0x6f7d76, 0x84806f, 0x5f7280].map(c => seaMat(lam(c)));
-for (let i = 0; i < 70; i++) {
-  const x = rand(-62, 62), z = rand(-14, -1.5), r = rand(0.5, 2.4);
-  const m = new THREE.Mesh(rockGeo, rockMats[i % 3]);
-  m.scale.set(r, r * rand(0.6, 1.2), r); m.rotation.set(rand(0, 3), rand(0, 3), 0);
-  m.position.set(x, backY(x, z) + r * 0.3, z);
-  scene.add(m);
-}
-const kelp = [];
+});
 const tri = (pts, cols) => { // double-sided flat triangles with a colour per vertex, normals facing the camera
   const g = new THREE.BufferGeometry(), c = new THREE.Color();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
@@ -276,43 +395,60 @@ const tri = (pts, cols) => { // double-sided flat triangles with a colour per ve
   g.setAttribute('normal', new THREE.Float32BufferAttribute(cols.flatMap(() => [0, 0.5, 0.86]), 3));
   return g;
 };
-// one kelp segment: a thin stem with a leaf on each side
+{ // eelgrass meadows, red algae, mussel beds and shells, each in its own depth band
+  const scatter = (salt, geo, mat, cap, amount, d0, d1, z0, z1, s0, s1, flat, clump) => {
+    const put = pool(geo, mat, cap);
+    builders.push(() => {
+      const rnd = seeded(site.seed + salt), r = (a, b) => span(rnd, a, b), n = Math.min(cap, Math.round(amount())); let cx = null, cz = 0;
+      for (let i = 0; i < n; i++) {
+        if (i % clump === 0) { cx = findX(rnd, d0, d1, flat ? 9 : 1.6); cz = r(z0, z1); }
+        if (cx === null) continue;
+        const x = cx + r(-1.6, 1.6), z = clamp(cz + r(-0.8, 0.8), z0, z1), s = r(s0, s1);
+        put(x, groundY(x, z) - (flat ? 0 : 0.05), z, s, s * r(0.7, 1.3), s, flat ? r(-0.4, 0.4) : 0, flat ? r(0, 6) : r(-0.5, 0.5), flat ? r(-0.4, 0.4) : 0);
+      }
+    });
+  };
+  const blades = [], bc = [];
+  for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.16, hgt = [0.8, 1.15, 1.35, 1, 0.7][i], lean = (i - 2) * 0.12; blades.push(x - 0.06, 0, 0, x + 0.06, 0, 0, x + lean, hgt, 0); bc.push(0x2f6b35, 0x2f6b35, 0x9ccf5a); }
+  scatter(2, tri(blades, bc), seaMat(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { sway: 0.14 }), 700, () => 440 * site.cover.grass, 4, 34, -6, -0.35, // tall plants stay behind the play plane so they never hide fish
+    0.7, 1.3, false, 13);
+  const fan = [], fc = [];
+  for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.42, sx = Math.sin(a), cy = Math.cos(a); fan.push(0, 0, 0, sx * 0.8 + cy * 0.13, cy * 0.8 - sx * 0.13, 0, sx * 0.8 - cy * 0.13, cy * 0.8 + sx * 0.13, 0); fc.push(0x7a2435, 0xe0606a, 0xc74a5c); }
+  scatter(3, tri(fan, fc), seaMat(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { sway: 0.08 }), 340, () => 140 * site.cover.algae, 8, 62, -5, -0.35, 0.6, 1.3, false, 5);
+  scatter(4, new THREE.OctahedronGeometry(0.17, 0), seaMat(lam(0x34405c)), 520, () => 240 * site.cover.mussel, 5, 75, -4, 0.7, 0.7, 1.4, true, 20);
+  scatter(5, new THREE.ConeGeometry(0.16, 0.3, 5), seaMat(lam(0xf0cda0)), 70, () => 70, 4, 110, -3, 0.7, 0.7, 1.4, true, 2);
+}
+// kelp: swaying stalks of leafy segments, all in one instanced mesh; only stalks near the camera are posed and drawn
 const kelpGeo = tri([-0.07, -0.8, 0, 0.07, -0.8, 0, 0.07, 0.8, 0, -0.07, -0.8, 0, 0.07, 0.8, 0, -0.07, 0.8, 0,
   0.05, -0.5, 0.02, 0.62, 0.05, 0.1, 0.4, 0.45, 0.02, 0.05, -0.5, 0.02, 0.4, 0.45, 0.02, 0.05, -0.15, 0.02,
   -0.05, 0.2, 0.02, -0.4, 1.1, 0.02, -0.62, 0.75, 0.1, -0.05, 0.2, 0.02, -0.05, 0.55, 0.02, -0.4, 1.1, 0.02],
   [0x3d6b2c, 0x3d6b2c, 0x4f8033, 0x3d6b2c, 0x4f8033, 0x4f8033, 0x4a8a35, 0x86b84a, 0x9cc658, 0x4a8a35, 0x9cc658, 0x5f9a3d, 0x4a8a35, 0x9cc658, 0x86b84a, 0x4a8a35, 0x5f9a3d, 0x9cc658]);
-const kelpMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
-{ // eelgrass meadows, red algae, mussel beds and shells, all instanced
-  const scatter = (geo, mat, n, x0, x1, z0, z1, s0, s1, flat, clump) => {
-    const m = new THREE.InstancedMesh(geo, mat, n), o = new THREE.Object3D(); let cx = 0, cz = 0;
-    for (let i = 0; i < n; i++) {
-      if (i % clump === 0) { cx = rand(x0, x1); cz = rand(z0, z1); }
-      const x = cx + rand(-1.6, 1.6), z = clamp(cz + rand(-0.8, 0.8), z0, z1), s = rand(s0, s1);
-      o.position.set(x, groundY(x, z) - (flat ? 0 : 0.05), z); o.scale.set(s, s * rand(0.7, 1.3), s); o.rotation.set(flat ? rand(-0.4, 0.4) : 0, flat ? rand(0, 6) : rand(-0.5, 0.5), flat ? rand(-0.4, 0.4) : 0);
-      o.updateMatrix(); m.setMatrixAt(i, o.matrix);
-    }
-    m.frustumCulled = false; scene.add(m);
-  };
-  const blades = [], bc = [];
-  for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.16, hgt = [0.8, 1.15, 1.35, 1, 0.7][i], lean = (i - 2) * 0.12; blades.push(x - 0.06, 0, 0, x + 0.06, 0, 0, x + lean, hgt, 0); bc.push(0x2f6b35, 0x2f6b35, 0x9ccf5a); }
-  scatter(tri(blades, bc), seaMat(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { sway: 0.14 }), 520, -57, 6, -6, -0.35, // tall plants stay behind the play plane so they never hide fish
-     0.7, 1.3, false, 13);
-  const fan = [], fc = [];
-  for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.42, sx = Math.sin(a), cy = Math.cos(a); fan.push(0, 0, 0, sx * 0.8 + cy * 0.13, cy * 0.8 - sx * 0.13, 0, sx * 0.8 - cy * 0.13, cy * 0.8 + sx * 0.13, 0); fc.push(0x7a2435, 0xe0606a, 0xc74a5c); }
-  scatter(tri(fan, fc), seaMat(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { sway: 0.08 }), 150, -50, 30, -5, -0.35, 0.6, 1.3, false, 5);
-  scatter(new THREE.OctahedronGeometry(0.17, 0), seaMat(lam(0x34405c)), 260, -57, 40, -4, 0.7, 0.7, 1.4, true, 20);
-  scatter(new THREE.ConeGeometry(0.16, 0.3, 5), seaMat(lam(0xf0cda0)), 70, -57, 57, -3, 0.7, 0.7, 1.4, true, 2);
-}
-for (let i = 0; i < 46; i++) {
-  const x = rand(-10, 40), z = rand(-7, -0.6);
-  let parent = new THREE.Group(); parent.position.set(x, backY(x, z), z); scene.add(parent);
-  const root = parent, segs = 4 + Math.floor(rand(0, 6)), phase = rand(0, 6);
-  for (let s = 0; s < segs; s++) {
-    const seg = new THREE.Mesh(kelpGeo, kelpMat); seg.position.y = 0.8;
-    const pivot = new THREE.Group(); pivot.position.y = s === 0 ? 0 : 1.6; pivot.add(seg); parent.add(pivot);
-    kelp.push({ pivot, phase: phase + s * 0.5 }); parent = pivot;
+const KELP_MAX = 95, KELP_SEGS = 9, kelp = [];
+const kelpMesh = new THREE.InstancedMesh(kelpGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), KELP_MAX * KELP_SEGS);
+kelpMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); kelpMesh.frustumCulled = false; scene.add(kelpMesh);
+builders.push(() => {
+  const rnd = seeded(site.seed + 6), n = Math.min(KELP_MAX, Math.round(46 * site.cover.kelp)); let cx = null;
+  kelp.length = 0;
+  for (let i = 0; i < n; i++) {
+    if (i % 6 === 0) cx = findX(rnd, 14, 58, 2);
+    if (cx === null) continue;
+    const x = cx + span(rnd, -4, 4), z = span(rnd, -7, -0.6), y = backY(x, z) - 0.2;
+    kelp.push({ x, y, z, segs: Math.min(4 + Math.floor(rnd() * 6), Math.floor((-y - 2) / 1.6)), phase: span(rnd, 0, 6) }); // never pokes out of the water
   }
-  root.userData.k = true;
+});
+function swayKelp(t) {
+  const e = kelpMesh.instanceMatrix.array; let n = 0;
+  for (const k of kelp) {
+    if (Math.abs(k.x - camPos.x) > 34 || Math.abs(k.y - camPos.y) > 34) continue;
+    let { x, y } = k, a = 0;
+    for (let s = 0; s < k.segs; s++) {
+      a += Math.sin(t * 0.9 + k.phase + s * 0.5) * 0.12;
+      const c = Math.cos(a), v = Math.sin(a), o = n++ * 16;
+      e[o] = c; e[o + 1] = v; e[o + 4] = -v; e[o + 5] = c; e[o + 10] = e[o + 15] = 1; e[o + 12] = x - v * 0.8; e[o + 13] = y + c * 0.8; e[o + 14] = k.z;
+      x -= v * 1.6; y += c * 1.6;
+    }
+  }
+  kelpMesh.count = n; kelpMesh.instanceMatrix.needsUpdate = true;
 }
 { // map edges: a rocky shore cliff on the left, a fishermen's net on the right
   const cliffMat = seaMat(lam(0x7d8074));
@@ -324,7 +460,7 @@ for (let i = 0; i < 46; i++) {
   }
   const grass = new THREE.Mesh(new THREE.BoxGeometry(14, 0.6, 24), lam(0x4f8a4a)); grass.position.set(-SEA_X - 8.2, 6.2, -11); scene.add(grass);
   // net: a mesh of ropes hung from a float line, filling everything past the right edge
-  const nx0 = SEA_X + 1.2, nx1 = SEA_X + 14, ny0 = seabedY(SEA_X) - 4, pts = [];
+  const nx0 = SEA_X + 1.2, nx1 = SEA_X + 14, ny0 = -110, pts = [];
   for (let x = nx0; x <= nx1; x += 0.9) pts.push(x, 0, -0.6, x, ny0, -0.6);
   for (let y = ny0; y <= 0; y += 0.9) pts.push(nx0, y, -0.6, nx1, y, -0.6);
   const netGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
@@ -334,8 +470,8 @@ for (let i = 0; i < 46; i++) {
   for (let x = nx0; x <= nx1; x += 2.2) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 4), floatMat); f.position.set(x, 0.05, -0.6); scene.add(f); }
   for (let y = -6; y > ny0; y -= 8) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 4), floatMat); f.position.set(nx0, y, -0.4); scene.add(f); }
 }
-{ // sunken boat at the far right: broken hull with ribs, a cabin and a leaning mast
-  const x = 47, w = new THREE.Group(), wood = seaMat(lam(0x7a5238)), dark = seaMat(lam(0x4a3020)), rust = seaMat(lam(0x9a5a38));
+{ // landmark: a sunken boat with a broken hull with ribs, a cabin and a leaning mast
+  const w = new THREE.Group(), wood = seaMat(lam(0x7a5238)), dark = seaMat(lam(0x4a3020)), rust = seaMat(lam(0x9a5a38));
   const add = (geo, mat, px, py, pz, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.z = rz; w.add(m); };
   const hs = new THREE.Shape([[-4, 1.5], [-3.6, -0.6], [-2.6, -1], [2.4, -1], [3.6, 0.2], [4.6, 2], [2.6, 1.2], [1.2, 1.1], [0.9, 0.4], [0.2, 0.6], [-0.2, 0.2], [-0.8, 1.1], [-2.4, 1.1]].map(p => new THREE.Vector2(...p)));
   add(new THREE.ExtrudeGeometry(hs, { depth: 2.4, bevelEnabled: false }), wood, 0, 0, -1.2);
@@ -343,7 +479,43 @@ for (let i = 0; i < 46; i++) {
   for (const ry of [-0.4, 0.3]) add(new THREE.BoxGeometry(6.2, 0.1, 0.1), dark, -0.2, ry, 1.24);
   add(new THREE.BoxGeometry(1.7, 1.5, 1.6), wood, -2.2, 1.8, 0); add(new THREE.BoxGeometry(0.6, 0.6, 0.1), dark, -2.2, 1.95, 0.82); add(new THREE.BoxGeometry(2, 0.2, 1.9), rust, -2.2, 2.6, 0);
   add(new THREE.BoxGeometry(0.22, 5, 0.22), dark, 1.6, 3, 0, -0.5); add(new THREE.BoxGeometry(2, 0.14, 0.14), dark, 2.2, 4.2, 0, -0.5);
-  w.position.set(x, seabedY(x) + 1.6, -3.4); w.rotation.set(0.1, 0.25, -0.55); scene.add(w);
+  scene.add(w);
+  builders.push(() => {
+    const mark = site.marks.find(k => k.kind === 'wreck'), side = site.seed % 2 ? 1 : -1;
+    w.visible = !!mark; if (!mark) return;
+    w.position.set(mark.x, backY(mark.x, -3.4) + 0.9, -3.4); w.rotation.set(0.1, 0.25 * side, Math.atan(slopeAt(mark.x)) * 0.6 - 0.35 * side);
+  });
+}
+{ // landmarks: a stone arch, rock spires and a cargo of old amphorae, set behind the play plane
+  const jar = new THREE.LatheGeometry([[0.05, -0.75], [0.16, -0.6], [0.32, -0.1], [0.36, 0.2], [0.26, 0.45], [0.12, 0.55], [0.12, 0.8], [0.19, 0.86]].map(q => new THREE.Vector2(...q)), 7);
+  const putJar = pool(jar, seaMat(lam(0xc07a4e, { side: THREE.DoubleSide })), 18);
+  builders.push(() => {
+    const rnd = seeded(site.seed + 7), r = (a, b) => span(rnd, a, b);
+    for (const { kind, x } of site.marks) {
+      if (kind === 'arch') {
+        const R = r(3.6, 4.6), z = -3.6, foot = Math.min(groundY(x - R, z), groundY(x + R, z));
+        for (let i = 0; i <= 12; i++) {
+          const a = i / 12 * Math.PI, s = 0.95 + Math.abs(i - 6) * 0.09 + r(0, 0.25), px = x + Math.cos(a) * R;
+          putRock(px, foot + Math.sin(a) * R * 1.35, z + r(-0.25, 0.25), s, s * 1.1, s, r(0, 3), r(0, 3), 0, ROCKS[i % 2]);
+        }
+        for (const e of [-R, R]) for (let y = foot; y < groundY(x + e, z); y += 1.2) putRock(x + e, y, z, 1.4, 1.3, 1.4, r(0, 3), r(0, 3), 0, ROCKS[0]);
+      } else if (kind === 'spires') {
+        for (let k = 0; k < 4; k++) {
+          const px = x + (k - 1.5) * 2.6 + r(-0.6, 0.6), z = r(-6.5, -3.2), n = 4 + Math.floor(r(0, 4)); let y = groundY(px, z), s = r(1.3, 1.8);
+          for (let i = 0; i < n; i++) { putRock(px + r(-0.2, 0.2), y, z, s, s * 1.15, s, r(-0.3, 0.3), r(0, 3), r(-0.2, 0.2), ROCKS[(k + 1) % 3]); y += s * 1.25; s *= 0.8; }
+        }
+      } else if (kind === 'amphorae') {
+        for (let i = 0; i < 16; i++) { const px = x + r(-4.5, 4.5), z = r(-3.2, -0.5), s = r(0.8, 1.25); putJar(px, groundY(px, z) + 0.25 * s, z, s, s, s, r(-0.4, 0.4), r(0, 6), r(0.2, 1.9) * (rnd() < 0.5 ? -1 : 1)); }
+      }
+    }
+  });
+}
+let builtSeed = 0;
+function buildSite(next) {
+  site = next;
+  if (builtSeed === site.seed) return;
+  builtSeed = site.seed;
+  for (const b of builders) b(); // pools empty themselves first, in the order they were made
 }
 { // drifting particles ("marine snow") for a sense of motion
   const n = 700, pos = new Float32Array(n * 3);
@@ -602,7 +774,8 @@ function makeFishMesh(t, key) {
 function spawnFish(key, far) {
   const t = FISH[key];
   for (let tries = 0; tries < 40; tries++) {
-    const x = rand(-SEA_X + 2, SEA_X - 2), floor = seabedY(x);
+    const mark = Math.random() < 0.25 ? site.marks[Math.floor(Math.random() * site.marks.length)] : null; // fish gather around landmarks
+    const x = mark ? mark.x + rand(-6, 6) : rand(-SEA_X + 2, SEA_X - 2), floor = seabedY(x);
     if (-floor < t.min + 2) continue;
     if (far && Math.abs(x - D.x) < 14) continue;
     const y = t.bottom ? floor + 0.5 : -rand(t.min, Math.min(t.max, -floor - 1));
@@ -645,21 +818,23 @@ const haulVal = list => list.reduce((s, f) => s + f.val, 0);
 function resetWorld() {
   for (const f of fishes) scene.remove(f.mesh); fishes.length = 0;
   for (const j of jellies) scene.remove(j.m); jellies.length = 0;
-  for (const k in FISH) for (let i = 0; i < FISH[k].count; i++) spawnFish(k, false);
+  for (const k in FISH) for (let i = 0; i < fishCount(k); i++) spawnFish(k, false);
   for (let i = 0; i < 9; i++) spawnJelly(false);
 }
+let nextSite = site;
+function setNextSite(seed) { nextSite = planSite(seed); save.site = seed; persist(); }
 function startDive() {
   Object.assign(D, { x: -1.9, y: -0.6, vx: 0, vy: 0, face: 1, air: tankMax(), haul: [], started: false, dashCd: 0, sting: 0, maxDepth: 0, time: 0 });
   H.on = false; spear.visible = line.visible = false;
   const L = UP.lamp; lamp.distance = L.range[save.lamp]; lamp.angle = L.ang[save.lamp]; buildBeam(L.range[save.lamp], L.ang[save.lamp]);
-  resetWorld();
+  buildSite(nextSite); resetWorld();
   state = 'dive';
   $('harbour').style.display = 'none';
   for (const id of ['hud', 'dash', 'hint']) $(id).style.display = id === 'hud' ? 'block' : 'block';
   $('hint').style.display = matchMedia('(pointer:coarse)').matches ? 'block' : 'none';
   setTimeout(() => { $('hint').style.display = 'none'; }, 6000);
   measureHud();
-  toast('Dive, Temel! Bring the fish back to the boat rope');
+  toast(`${site.name}. Bring the fish back to the boat rope`);
 }
 function endDive(blackout) {
   state = 'harbour';
@@ -670,6 +845,7 @@ function endDive(blackout) {
     const total = haulVal(D.haul), pool = [...D.haul].sort(() => Math.random() - 0.5); kept = [];
     let v = 0; for (const f of pool) { if (v >= total / 2) break; kept.push(f); v += f.val; }
   }
+  setNextSite(newSeed()); // every dive goes to a new place
   save.dives++; save.best = Math.max(save.best, Math.round(D.maxDepth)); persist();
   showHarbour({ blackout, kept, lost: D.haul.length - kept.length });
 }
@@ -685,6 +861,14 @@ function shopHtml() {
       <button data-up="${k}" ${max || save.coins < cost ? 'disabled' : ''}>${max ? 'Max' : cost + ' c'}</button></div>`;
   }).join('');
 }
+function siteHtml(s) {
+  const seen = s.marks.map(m => LANDMARKS[m.kind]).join(', ');
+  return `<div><b>${esc(s.name)}</b> <span class="sub">Map ${s.seed}</span><small>${s.label} down to ${s.depth} m, ${s.cover.label}</small><small>Plenty of ${esc(FISH[s.plenty].name)}${seen ? ' · ' + seen : ''}</small></div><button class="ghost" id="reroll">Change</button>`;
+}
+function showSite() {
+  $('site').innerHTML = siteHtml(nextSite);
+  $('reroll').addEventListener('click', () => { setNextSite(newSeed()); showSite(); $('reroll').focus(); });
+}
 function showHarbour(res) {
   const card = $('harbourCard');
   let html;
@@ -693,6 +877,7 @@ function showHarbour(res) {
       <details ${save.dives ? '' : 'open'}><summary>How to play</summary><ul class="how"><li>Drag on the lower left of the screen to swim (WASD or arrows on a keyboard).</li>
       <li>Tap a fish to fire your harpoon (click on desktop). Space or the Dash button gives a burst of speed.</li>
       <li>Every kg you carry slows you down and burns more air. Over 80% of your bag you start to sink.</li>
+      <li>Every dive goes to a new site. The harbour menu tells you what is down there, and Change picks a different one.</li>
       <li>Your wetsuit sets how deep you can go. Upgrade it to reach deeper, richer water.</li>
       <li>Get back to the boat's rope to bank the haul. Black out and you keep only half of it.</li></ul></details>`;
   } else {
@@ -705,9 +890,10 @@ function showHarbour(res) {
       ${rows ? `<table>${rows}<tr><td><b>Total</b></td><td></td><td class="n coins">${total} c</td></tr></table>` : '<p>No fish this time.</p>'}`;
     if (total > 0) { save.coins += total; persist(); html += `<p>Sold at the harbour for <span class="coins">${total} c</span>.</p>`; }
   }
-  card.innerHTML = html + `<h2 style="margin-top:14px">Gear <span class="coins" style="float:right">${save.coins} c</span></h2>${shopHtml()}
+  card.innerHTML = html + `<h2 style="margin-top:14px">Next dive site</h2><div class="up" id="site"></div><h2 style="margin-top:14px">Gear <span class="coins" style="float:right">${save.coins} c</span></h2>${shopHtml()}
     <p class="sub">Best depth ${save.best} m · ${save.dives} ${save.dives === 1 ? 'dive' : 'dives'}</p>
     <div class="actions"><button id="go">${save.dives ? 'Dive again' : 'Start diving'}</button></div>`;
+  showSite();
   $('harbour').style.display = 'flex';
   card.querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.up, u = UP[k], cost = u.cost[save[k] + 1];
@@ -797,12 +983,15 @@ function update(dt, t) {
   if (tier.sink && im < 0.1) tvy = -tier.sink;
   const k = Math.min(1, dt * 2.6);
   D.vx += (tvx - D.vx) * k; D.vy += (tvy - D.vy) * k;
-  D.x = clamp(D.x + D.vx * dt, -SEA_X, SEA_X);
+  const x0 = D.x; D.x = clamp(D.x + D.vx * dt, -SEA_X, SEA_X);
   edgeWarn = D.x < -SEA_X + 3 ? -1 : D.x > SEA_X - 3 ? 1 : 0;
   if (edgeWarn && !lastEdge) toast(edgeWarn < 0 ? 'The shore. The map ends here' : "Fishermen's net. The map ends here");
   lastEdge = edgeWarn;
   D.y += D.vy * dt;
-  const floor = seabedY(D.x) + 0.5;
+  let floor = seabedY(D.x) + 0.5;
+  if (D.y < floor && D.vx * slopeAt(D.x) > 0) { // swimming into a rising wall: follow it at swimming speed instead of being thrown up it
+    D.x = clamp(x0 + D.vx * dt / Math.hypot(1, slopeAt(D.x)), -SEA_X, SEA_X); floor = seabedY(D.x) + 0.5;
+  }
   if (D.y < floor) { D.y = floor; D.vy = Math.max(0, D.vy); }
   // the wetsuit sets how deep Temel can go: below its rating the pressure pushes back up
   const lim = -suitDepth();
@@ -840,6 +1029,8 @@ function update(dt, t) {
     let tvx = Math.sign(f.vx || 1) * tt.speed * 0.4, tvy = Math.sin(t * 0.7 + f.wob) * 0.3;
     f.turn -= dt; if (f.turn < 0) { f.turn = rand(2, 7); if (Math.random() < 0.4) tvx = -tvx; f.vx = tvx * 0.5; }
     if (dist < 3.5 && !f.stun) { tvx = Math.sign(dx || 1) * tt.speed; tvy = Math.sign(dy || 1) * tt.speed * 0.5; }
+    // the floor ahead rises above this species' depth: turn back, or hold still if fleeing that way
+    if (-seabedY(f.x + Math.sign(tvx) * 2) < tt.min + 1.5) tvx = dist < 3.5 && !f.stun ? 0 : -tvx;
     if (f.stun) { tvx *= 0.15; tvy *= 0.15; }
     const fk = Math.min(1, dt * 2);
     f.vx += (tvx - f.vx) * fk; f.vy += (tvy - f.vy) * fk;
@@ -855,6 +1046,7 @@ function update(dt, t) {
   // jellyfish
   for (const j of jellies) {
     j.y += Math.sin(t * 0.8 + j.ph) * 0.4 * dt; j.x += Math.cos(t * 0.3 + j.ph) * 0.2 * dt;
+    j.y = Math.max(j.y, seabedY(j.x) + 1.2);
     j.m.position.set(j.x, j.y, 0); j.m.scale.y = 0.8 + Math.sin(t * 3 + j.ph) * 0.15; j.m.scale.x = j.m.scale.z = 1 - Math.sin(t * 3 + j.ph) * 0.08;
     j.arms.forEach((a, i) => { a.rotation.z = Math.sin(t * 2.2 + j.ph + i * 0.8) * 0.25; });
     if (!D.sting && Math.hypot(j.x - D.x, j.y - D.y) < 0.9) {
@@ -898,7 +1090,7 @@ function visuals(dt, t) {
   const fx = inDive ? D.x : -4.4, fy = inDive ? D.y : 0; // between dives Temel floats next to the boat
   // diver
   poseDiver(dt, t, inDive, fx, fy);
-  for (const k of kelp) k.pivot.rotation.z = Math.sin(t * 0.9 + k.phase) * 0.12;
+  swayKelp(t);
   boat.position.set(0, Math.sin(t * 1.2) * 0.12, 0); boat.rotation.z = Math.sin(t * 0.9) * 0.03;
   // camera
   const portrait = camera.aspect < 1, ty = inDive ? Math.min(fy + 0.5, -0.5) : 1.3, tz = inDive ? (portrait ? 19 : 13) : (portrait ? 22 : 14);
@@ -1003,7 +1195,9 @@ function frame(now) {
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
-resetWorld();
+const askedSeed = Math.floor(+new URLSearchParams(location.search).get('map')); // ?map=123 opens one particular site
+if (askedSeed > 0) setNextSite(askedSeed);
+buildSite(nextSite); resetWorld();
 showHarbour(null);
 requestAnimationFrame(frame);
 }

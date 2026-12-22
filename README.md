@@ -11,6 +11,7 @@ Built with three.js, targeting Android (packaged later with Capacitor).
 - Air and carry weight, with slowdown tiers at 50% and 80% load and slow sinking above 80%
 - Four fish (hamsi, istavrit, lüfer, kalkan), stinging jellyfish
 - Bag with fish release, lamp beam in the dark, medium blackout penalty (keep half the haul by value)
+- A new generated dive site for every dive: six sea floor shapes, different plants, landmarks and fish. The harbour menu describes the next site; add `?map=123` to the address to open one particular map
 - Sell on the boat, upgrade bag, tank and lamp (saved in localStorage)
 
 Run it by opening the file through any static server, for example `npx serve prototype`. Controls: drag on the lower left to swim and tap to fire on touch screens; WASD, click and Space on a keyboard.
