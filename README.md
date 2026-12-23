@@ -12,6 +12,7 @@ Built with three.js, targeting Android (packaged later with Capacitor).
 - Four fish (hamsi, istavrit, lüfer, kalkan), stinging jellyfish
 - Bag with fish release, lamp beam in the dark, medium blackout penalty (keep half the haul by value)
 - A new generated dive site for every dive: six sea floor shapes, different plants, landmarks and fish. The harbour menu describes the next site; add `?map=123` to the address to open one particular map
+- Story mode, chapter 1 ("Grandfather's chest"): two dives with goals on a fixed map, joined by short scenes on the boat. The scenes, goals and lines are the `STORY` list in `prototype/index.html`
 - Sell on the boat, upgrade bag, tank and lamp (saved in localStorage)
 
 Run it by opening the file through any static server, for example `npx serve prototype`. Controls: drag on the lower left to swim and tap to fire on touch screens; WASD, click and Space on a keyboard.
