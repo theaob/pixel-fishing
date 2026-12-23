@@ -61,6 +61,13 @@ summary:focus-visible{outline:3px solid var(--ink)}
 .card h2{font-size:22px;margin:0 0 8px}
 .card p{margin:6px 0 12px;font-size:15px}
 .sub{opacity:.75;font-size:14px}
+/* sea picker: two by two, brass for the chosen sea */
+.seas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 2px}
+.seas button{background:transparent;color:var(--ink);border:2px solid rgba(244,239,227,.45);padding:6px 10px;text-align:left;line-height:1.2}
+.seas button small{display:block;font-size:14px;opacity:.8}
+.seas button.shut small{color:var(--brass);opacity:1}
+.seas button[aria-pressed=true]{background:var(--brass);color:#1b1206;border-color:var(--brass)}
+.seas button[aria-pressed=true] small{color:inherit;opacity:1}
 ul.how{margin:8px 0 14px;padding-left:20px;font-size:15px}
 table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
 td{padding:6px 3px;border-bottom:1px solid rgba(244,239,227,.2)}
@@ -132,12 +139,39 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 // ---------- Data ----------
+// Every sea has its own four fish, from small and shallow to big and deep. sea: a key of SEAS below
 const FISH = {
-  hamsi:    { name: 'Hamsi', kg: 0.2, val: 4, hp: 1, speed: 3.4, min: 2, max: 25, color: 0xa9c4d2, len: 0.7, count: 26 },
-  istavrit: { name: 'İstavrit', kg: 0.6, val: 10, hp: 1, speed: 2.8, min: 8, max: 45, color: 0x86b0c0, len: 1.0, count: 12 },
-  lufer:    { name: 'Lüfer', kg: 2.5, val: 40, hp: 1, speed: 4.4, min: 25, max: 70, color: 0x3f7fb0, len: 1.6, count: 7 },
-  kalkan:   { name: 'Kalkan', kg: 5, val: 110, hp: 2, speed: 1.3, min: 50, max: 200, color: 0x9a8560, len: 1.8, count: 5, bottom: true },
+  hamsi:    { sea: 'karadeniz', name: 'Hamsi', kg: 0.2, val: 4, hp: 1, speed: 3.4, min: 2, max: 25, color: 0xa9c4d2, len: 0.7, count: 26 },
+  istavrit: { sea: 'karadeniz', name: 'İstavrit', kg: 0.6, val: 10, hp: 1, speed: 2.8, min: 8, max: 45, color: 0x86b0c0, len: 1.0, count: 12 },
+  lufer:    { sea: 'karadeniz', name: 'Lüfer', kg: 2.5, val: 40, hp: 1, speed: 4.4, min: 25, max: 70, color: 0x3f7fb0, len: 1.6, count: 7 },
+  kalkan:   { sea: 'karadeniz', name: 'Kalkan', kg: 5, val: 110, hp: 2, speed: 1.3, min: 50, max: 200, color: 0x9a8560, len: 1.8, count: 5, bottom: true, flat: true },
+  barbun:   { sea: 'akdeniz', name: 'Barbun', kg: 0.3, val: 9, hp: 1, speed: 2.2, min: 4, max: 45, len: 0.8, count: 20, bottom: true },
+  aslan:    { sea: 'akdeniz', name: 'Aslan balığı', kg: 1, val: 32, hp: 1, speed: 1.6, min: 9, max: 50, len: 1.1, count: 11 },
+  barakuda: { sea: 'akdeniz', name: 'Barakuda', kg: 4, val: 110, hp: 1, speed: 5, min: 20, max: 75, len: 2.3, count: 7 },
+  muren:    { sea: 'akdeniz', name: 'Müren', kg: 6, val: 180, hp: 2, speed: 1.8, min: 48, max: 200, len: 2.4, count: 5, bottom: true },
+  palyaco:  { sea: 'kizildeniz', name: 'Palyaço balığı', kg: 0.2, val: 11, hp: 1, speed: 2.4, min: 2, max: 28, len: 0.65, count: 24 },
+  kelebek:  { sea: 'kizildeniz', name: 'Kelebek balığı', kg: 0.5, val: 23, hp: 1, speed: 2.6, min: 6, max: 42, len: 0.85, count: 13 },
+  papagan:  { sea: 'kizildeniz', name: 'Papağan balığı', kg: 3, val: 120, hp: 1, speed: 3.4, min: 18, max: 65, len: 1.6, count: 7 },
+  vatoz:    { sea: 'kizildeniz', name: 'Mavi benekli vatoz', kg: 6, val: 290, hp: 2, speed: 1.6, min: 46, max: 200, len: 2, count: 5, bottom: true, flat: true },
+  ucan:     { sea: 'okyanus', name: 'Uçan balık', kg: 0.4, val: 25, hp: 1, speed: 4.6, min: 1, max: 14, len: 0.9, count: 20 },
+  mahi:     { sea: 'okyanus', name: 'Mahi mahi', kg: 4, val: 210, hp: 1, speed: 4.4, min: 10, max: 48, len: 1.9, count: 9 },
+  yelken:   { sea: 'okyanus', name: 'Yelken balığı', kg: 6.5, val: 380, hp: 2, speed: 5.4, min: 26, max: 75, len: 3, count: 5 },
+  fener:    { sea: 'okyanus', name: 'Fener balığı', kg: 5, val: 340, hp: 2, speed: 1.2, min: 58, max: 200, len: 1.5, count: 6, glow: true },
 };
+// The seas Temel can sail to. cost: paid once, then the sea stays open. to and it: the name with its Turkish endings.
+// water: near the surface, and further down; surf: tint of the surface; hills, grass, roofs, walls: the shore behind the boat, far to near
+const SEAS = {
+  karadeniz: { name: 'Karadeniz', to: "Karadeniz'e", it: "Karadeniz'i", cost: 0, about: 'Temel\'in evi.', water: [0x2b93b4, 0x0f5168], surf: 0xffffff, ridges: [0x3c6a6a, 0x35606a], jelly: 0xf08bd0,
+    hills: [0x9fc4cf, 0x6fa39a, 0x4d8f58, 0x3a7a45], hillHeight: 1, trees: [0x2c6238, 0x37733f], houses: 1, walls: [0xf6efdf, 0xf0d9b0, 0xd9e6e4, 0xe9b9a0], roofs: [0xc4532f, 0xa8432a], grass: 0x4f8a4a },
+  akdeniz: { name: 'Akdeniz', to: "Akdeniz'e", it: "Akdeniz'i", cost: 250, about: 'Duru, masmavi su. Aslan balıkları buraya sıcak denizlerden geldi.', water: [0x2a8fd6, 0x0f4a90], surf: 0xa8cfff, ridges: [0x3b6590, 0x355a88], jelly: 0xb9a4ff,
+    hills: [0xb7c3d6, 0xa9a79a, 0x9c9a62, 0x7d8a48], hillHeight: 1.25, trees: [0x46683a, 0x587a3e], houses: 1, walls: [0xffffff, 0xfaf5ea, 0xffffff, 0xf3ead8], roofs: [0x2f74b8, 0xd07a4a], grass: 0x8f9a52 },
+  kizildeniz: { name: 'Kızıldeniz', to: "Kızıldeniz'e", it: "Kızıldeniz'i", cost: 800, about: 'Ilık su, rengârenk mercanlar.', water: [0x2fbcc0, 0x0b6480], surf: 0xc4fff0, ridges: [0x4a6f8a, 0x54607e], jelly: 0xffc27a,
+    hills: [0xe0b8a0, 0xcf8f6a, 0xb9704a, 0xd9ae72], hillHeight: 1.35, trees: [0x3f7a3a, 0x568a3c], palms: true, houses: 2, walls: [0xead2a4, 0xf2e2c0, 0xdcb98a, 0xead2a4], roofs: [0xc99a68, 0xb98558], grass: 0xd9b678 },
+  okyanus: { name: 'Büyük Okyanus', to: "Büyük Okyanus'a", it: "Büyük Okyanus'u", cost: 2000, about: 'Uçsuz bucaksız mavi. En iri balıklar burada.', water: [0x2f78d6, 0x122f80], surf: 0x9cb4ff, ridges: [0x34508c, 0x2c447c], jelly: 0x7ff0e0,
+    hills: [0x8fb4d6, 0x5a9a92, 0x3c9450, 0xe8d29a], hillHeight: 0.8, trees: [0x2a7a3c, 0x3a9444], palms: true, houses: 4, walls: [0xc99a62, 0xb98852, 0xc99a62, 0xd8ae78], roofs: [0x9a7a3c, 0x86682f], grass: 0x58a850 },
+};
+const HOME = 'karadeniz';
+const fishOf = sea => Object.keys(FISH).filter(k => FISH[k].sea === sea);
 // Jellyfish can be harpooned too, but sell for less than any fish: 1-2 c each, and little per kg
 const JELLY = { name: 'Denizanası', kg: 0.4, val: 1.5, hp: 1, len: 1, count: 9 };
 const UP = {
@@ -147,8 +181,10 @@ const UP = {
   suit: { label: 'Dalış elbisesi', vals: ['Basit elbise', 'Termal elbise', 'Basınç elbisesi', 'Derin su elbisesi'], depth: [30, 55, 80, 110], cost: [0, 180, 450, 950], fmt: v => v + ' · ' + UP.suit.depth[UP.suit.vals.indexOf(v)] + ' m' },
   lamp: { label: 'Fener', vals: ['El feneri', 'Dalış feneri', 'Projektör', 'Derin su projektörü'], range: [8, 12, 16, 22], ang: [0.4, 0.5, 0.62, 0.75], cost: [0, 100, 350, 800], fmt: v => v },
 };
-let save = { coins: 0, suit: 0, harpoon: 0, bag: 0, tank: 0, lamp: 0, best: 0, dives: 0, site: 0, story: 0, storyPaid: false };
+let save = { coins: 0, suit: 0, harpoon: 0, bag: 0, tank: 0, lamp: 0, best: 0, dives: 0, site: 0, story: 0, storyPaid: false, sea: HOME, seas: [HOME] };
 try { const s = JSON.parse(localStorage.getItem('pf-save') || 'null'); if (s) save = { ...save, ...s }; } catch (e) {}
+if (!Array.isArray(save.seas)) save.seas = [HOME];
+if (!SEAS[save.sea] || !save.seas.includes(save.sea)) save.sea = HOME;
 const persist = () => { try { localStorage.setItem('pf-save', JSON.stringify(save)); } catch (e) {} };
 const bagLimit = () => UP.bag.vals[save.bag];
 const tankMax = () => UP.tank.vals[save.tank];
@@ -206,7 +242,18 @@ function seaMat(mat, { wall = false, sway = 0 } = {}) {
   mat.customProgramCacheKey = () => 'sea' + wall + sway;
   return mat;
 }
-const SHALLOW = new THREE.Color(0x2b93b4), MID = new THREE.Color(0x0f5168), DEEP = new THREE.Color(0x010508);
+// one geometry out of several, keeping the attributes they all share
+function merge(geos) {
+  const parts = geos.map(g => (g.index ? g.toNonIndexed() : g)), out = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'uv', 'color']) {
+    if (parts.some(g => !g.attributes[name])) continue;
+    const all = new Float32Array(parts.reduce((n, g) => n + g.attributes[name].array.length, 0)); let at = 0;
+    for (const g of parts) { all.set(g.attributes[name].array, at); at += g.attributes[name].array.length; }
+    out.setAttribute(name, new THREE.BufferAttribute(all, parts[0].attributes[name].itemSize));
+  }
+  return out;
+}
+const SHALLOW = new THREE.Color(SEAS[HOME].water[0]), MID = new THREE.Color(SEAS[HOME].water[1]), DEEP = new THREE.Color(0x010508);
 scene.fog = new THREE.Fog(SHALLOW.clone(), 6, 45);
 scene.background = SHALLOW.clone();
 const hemi = new THREE.HemisphereLight(0xd6f3ff, 0x123a44, 1.4); scene.add(hemi);
@@ -292,6 +339,28 @@ const COVERS = [
   { label: 'midye yatakları', grass: 0.7, kelp: 0.6, algae: 0.8, mussel: 2.2, rock: 0.9 },
   { label: 'kırmızı yosun bahçeleri', grass: 0.6, kelp: 0.8, algae: 2.4, mussel: 1, rock: 1 },
 ];
+const REEFS = { // the other seas; coral is an extra that the Black Sea does not have
+  akdeniz: [
+    { label: 'deniz çayırları', grass: 1.6, kelp: 0, algae: 0.6, mussel: 0.4, rock: 0.7, coral: 0.2 },
+    { label: 'iri kayalar', grass: 0.6, kelp: 0, algae: 1, mussel: 0.8, rock: 1.9, coral: 0.4 },
+    { label: 'kırmızı mercanlar', grass: 0.5, kelp: 0, algae: 1.8, mussel: 0.4, rock: 1.2, coral: 0.9 },
+  ],
+  kizildeniz: [
+    { label: 'mercan bahçeleri', grass: 0.15, kelp: 0, algae: 1, mussel: 0.2, rock: 0.8, coral: 2 },
+    { label: 'mercan kayalıkları', grass: 0.1, kelp: 0, algae: 1.4, mussel: 0.3, rock: 1.6, coral: 1.5 },
+    { label: 'kumluk ve mercan', grass: 0.5, kelp: 0, algae: 0.6, mussel: 0.2, rock: 0.4, coral: 1.1 },
+  ],
+  okyanus: [
+    { label: 'dev yosun ormanı', grass: 0.3, kelp: 2, algae: 0.8, mussel: 0.5, rock: 1, coral: 0.3 },
+    { label: 'mercan bahçeleri', grass: 0.3, kelp: 0.2, algae: 1, mussel: 0.3, rock: 0.9, coral: 1.6 },
+    { label: 'iri kayalar', grass: 0.2, kelp: 0.6, algae: 0.8, mussel: 0.8, rock: 2, coral: 0.6 },
+  ],
+};
+const SANDS = {
+  akdeniz: [[0xeadcb4, 0x8f98a0, 0x6a8a58, 0xc4b28a], [0xe2cfa8, 0x7c8a9c, 0x7a8a50, 0xb8a27c]],
+  kizildeniz: [[0xf4dca8, 0xb09078, 0xc88a6a, 0xd0a070], [0xf0cfa0, 0xa8806e, 0xb87a78, 0xc88f62]],
+  okyanus: [[0xf6ecd0, 0x7488a8, 0x5a9a80, 0xb8ac98], [0x6a6670, 0x485068, 0x4a7a6a, 0x565260]], // white sand, or black volcanic sand
+};
 const GROUNDS = [ // sand near the shore, silt further out, growth patches, cut face
   [0xd9bd82, 0x8f8468, 0x6f8a55, 0xb0946a], [0xcfc7ae, 0x7f8a88, 0x66865c, 0x9a9684],
   [0xa79c8a, 0x5f646c, 0x5c7a58, 0x7c7672], [0xd6a878, 0x94705c, 0x7d8a4e, 0xa87a58],
@@ -301,7 +370,7 @@ const SITE_WORDS = ['Kara', 'Ak', 'Kızıl', 'Sivri', 'Eski', 'Uzun', 'Yeşil', 
 const newSeed = () => 1 + Math.floor(Math.random() * 99999);
 
 const floorAt = (floor, x) => { const p = clamp(x + GRID, 0, GRID * 2 - 0.001), i = Math.floor(p); return lerp(floor[i], floor[i + 1], p - i); };
-function planSite(seed) {
+function planSite(seed, sea = HOME) { // the shape of the floor depends on the seed alone
   const rnd = seeded(seed), r = (a, b) => span(rnd, a, b);
   const type = pick(rnd, Object.keys(SITE_SHAPES)), shape = SITE_SHAPES[type], pts = shape.points(r, r(84, 100));
   // sample the points every metre, round off the corners and add ripples
@@ -333,13 +402,13 @@ function planSite(seed) {
     }
     if (best) marks.push(best);
   }
-  return { seed, type, label: shape.label, name: `${pick(rnd, SITE_WORDS)} ${pick(rnd, shape.nouns)}`, floor, marks,
-    depth: Math.round(-Math.min(...floor.slice(GRID - SEA_X, GRID + SEA_X + 1))), cover: pick(rnd, COVERS), ground: pick(rnd, GROUNDS), plenty: pick(rnd, Object.keys(FISH)), rough };
+  return { seed, sea, type, label: shape.label, name: `${pick(rnd, SITE_WORDS)} ${pick(rnd, shape.nouns)}`, floor, marks,
+    depth: Math.round(-Math.min(...floor.slice(GRID - SEA_X, GRID + SEA_X + 1))), cover: pick(rnd, REEFS[sea] || COVERS), ground: pick(rnd, SANDS[sea] || GROUNDS), plenty: pick(rnd, fishOf(sea)), rough };
 }
 const fishCount = key => Math.round(FISH[key].count * (site.plenty === key ? 1.5 : 0.9));
 
 // ---------- World ----------
-let site = planSite(save.site || (save.site = newSeed()));
+let site = planSite(save.site || (save.site = newSeed()), save.sea);
 const seabedY = x => floorAt(site.floor, x);
 const slopeAt = x => (seabedY(x + 0.5) - seabedY(x - 0.5));
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -349,6 +418,7 @@ const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, flatSh
 const groundY = (x, z) => backY(x, z) - 0.3 + Math.sin(x * 1.7 + z * 2.3) * 0.35;
 const FRONT = 0.8; // the sea floor is cut just in front of the play plane, showing its layers
 const builders = []; // each one refits its part of the scene to the current site
+const dressers = []; // each one recolours its part of the scene for a sea
 const reshaped = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; scene.add(m); return m; }; // bounds change with every site
 { // seabed strip, rising behind the play plane for parallax
   const g = new THREE.PlaneGeometry(GRID * 2, 26, GRID * 2, 13); g.rotateX(-Math.PI / 2); g.translate(0, 0, FRONT - 13);
@@ -373,11 +443,11 @@ const reshaped = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCu
   });
 }
 // distant ridges, hazy silhouettes that give the open water some depth
-for (const [z, lift, amp, color] of [[-27, 9, 5, 0x3c6a6a], [-36, 15, 7, 0x35606a]]) {
+for (const [z, lift, amp, k] of [[-27, 9, 5, 0], [-36, 15, 7, 1]]) {
   const g = new THREE.BufferGeometry(), idx = [], p = new THREE.BufferAttribute(new Float32Array(91 * 6), 3);
   for (let i = 0; i < 90; i++) { const v = i * 2; idx.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); }
   g.setAttribute('position', p); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(91 * 6).fill(0.577), 3)); g.setIndex(idx);
-  reshaped(g, lam(color));
+  const mat = lam(0xffffff); reshaped(g, mat); dressers.push(sea => mat.color.set(sea.ridges[k]));
   builders.push(() => {
     for (let i = 0; i <= 90; i++) {
       const x = (i - 45) * 2.2; let base = 0; for (let j = -2; j <= 2; j++) base += seabedY(clamp(x + j * 4, -60, 60)) / 5;
@@ -444,6 +514,22 @@ const tri = (pts, cols) => { // double-sided flat triangles with a colour per ve
   scatter(4, new THREE.OctahedronGeometry(0.17, 0), seaMat(lam(0x34405c)), 520, () => 240 * site.cover.mussel, 5, 75, -4, 0.7, 0.7, 1.4, true, 20);
   scatter(5, new THREE.ConeGeometry(0.16, 0.3, 5), seaMat(lam(0xf0cda0)), 70, () => 70, 4, 110, -3, 0.7, 0.7, 1.4, true, 2);
 }
+{ // corals, in clumps of one kind: branching, brain and table. Tall ones stay behind the play plane so they never hide fish
+  const limb = (x, y, lean, h, r) => new THREE.CylinderGeometry(r * 0.55, r, h, 5).translate(0, h / 2, 0).rotateZ(lean).translate(x, y, 0);
+  const branch = merge([limb(0, 0, 0, 0.7, 0.13), limb(0, 0.3, 0.7, 0.75, 0.1), limb(0, 0.25, -0.75, 0.7, 0.1), limb(-0.02, 0.6, 0.25, 0.6, 0.09), limb(0.02, 0.6, -0.35, 0.65, 0.09), limb(-0.38, 0.7, 0.1, 0.45, 0.07), limb(0.38, 0.65, -0.1, 0.45, 0.07)]);
+  const brain = new THREE.IcosahedronGeometry(0.6, 1).scale(1, 0.75, 1).translate(0, 0.2, 0);
+  const table = merge([new THREE.CylinderGeometry(0.12, 0.24, 0.7, 6).translate(0, 0.35, 0), new THREE.CylinderGeometry(1, 0.55, 0.18, 9).translate(0, 0.75, 0), new THREE.CylinderGeometry(0.55, 0.3, 0.14, 8).translate(0.3, 1.02, 0)]);
+  const puts = [branch, brain, table].map(g => pool(g, seaMat(lam(0xffffff)), 200)), COLORS = [0xff7a66, 0xf59a34, 0xc45ed6, 0xf4cf4c, 0x4fcfc0, 0xff94c0, 0x7a86f0];
+  builders.push(() => {
+    const rnd = seeded(site.seed + 8), r = (a, b) => span(rnd, a, b), n = Math.min(400, 190 * (site.cover.coral || 0)); let cx = null, cz = 0, kind = 0, color = 0;
+    for (let i = 0; i < n; i++) {
+      if (i % 5 === 0) { cx = findX(rnd, 5, 60); cz = r(-6, -1.6); kind = Math.floor(rnd() * 3); color = pick(rnd, COLORS); }
+      if (cx === null) continue;
+      const x = cx + r(-2.2, 2.2), z = clamp(cz + r(-1.2, 1.2), -7, -1.2), s = r(0.6, 1.35);
+      puts[kind](x, groundY(x, z) - 0.1, z, s, s * r(0.8, 1.2), s, r(-0.15, 0.15), r(0, 6), r(-0.15, 0.15), color);
+    }
+  });
+}
 // kelp: swaying stalks of leafy segments, all in one instanced mesh; only stalks near the camera are posed and drawn
 const kelpGeo = tri([-0.07, -0.8, 0, 0.07, -0.8, 0, 0.07, 0.8, 0, -0.07, -0.8, 0, 0.07, 0.8, 0, -0.07, 0.8, 0,
   0.05, -0.5, 0.02, 0.62, 0.05, 0.1, 0.4, 0.45, 0.02, 0.05, -0.5, 0.02, 0.4, 0.45, 0.02, 0.05, -0.15, 0.02,
@@ -484,7 +570,7 @@ function swayKelp(t) {
     m.scale.set(r, r * rand(0.7, 1.3), r); m.rotation.set(rand(0, 3), rand(0, 3), 0);
     m.position.set(-SEA_X - 1.4 + rand(-0.8, 0.6), rand(-12, 4), rand(-4, 1.5)); scene.add(m);
   }
-  const grass = new THREE.Mesh(new THREE.BoxGeometry(14, 0.6, 24), lam(0x4f8a4a)); grass.position.set(-SEA_X - 8.2, 6.2, -11); scene.add(grass);
+  const grass = new THREE.Mesh(new THREE.BoxGeometry(14, 0.6, 24), lam(0xffffff)); dressers.push(sea => grass.material.color.set(sea.grass)); grass.position.set(-SEA_X - 8.2, 6.2, -11); scene.add(grass);
   // net: a mesh of ropes hung from a float line, filling everything past the right edge
   const nx0 = SEA_X + 1.2, nx1 = SEA_X + 14, ny0 = -110, pts = [];
   for (let x = nx0; x <= nx1; x += 0.9) pts.push(x, 0, -0.6, x, ny0, -0.6);
@@ -536,11 +622,13 @@ function swayKelp(t) {
     }
   });
 }
-let builtSeed = 0;
+// the look of a sea away from the floor: water, light on the surface and the shore behind the boat
+function dressSea(key) { for (const d of dressers) d(SEAS[key]); }
+let built = '';
 function buildSite(next) {
-  site = next;
-  if (builtSeed === site.seed) return;
-  builtSeed = site.seed;
+  site = next; dressSea(site.sea);
+  if (built === site.sea + site.seed) return;
+  built = site.sea + site.seed;
   for (const b of builders) b(); // pools empty themselves first, in the order they were made
 }
 { // drifting particles ("marine snow") for a sense of motion
@@ -551,24 +639,25 @@ function buildSite(next) {
 }
 // surface: glinting bands from above, a shimmering bright ceiling from below
 const surfMat = new THREE.ShaderMaterial({
-  transparent: true, side: THREE.DoubleSide, uniforms: { uTime, uUnder: { value: 1 }, uFog: { value: new THREE.Color() } },
+  transparent: true, side: THREE.DoubleSide, uniforms: { uTime, uUnder: { value: 1 }, uFog: { value: new THREE.Color() }, uTint: { value: new THREE.Color() } },
   vertexShader: 'varying vec3 vWp; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: `varying vec3 vWp; uniform float uTime; uniform float uUnder; uniform vec3 uFog;
+  fragmentShader: `varying vec3 vWp; uniform float uTime; uniform float uUnder; uniform vec3 uFog; uniform vec3 uTint;
     void main(){
       float dist = distance(vWp, cameraPosition);
       vec2 q = floor(vWp.xz * vec2(3.0, 2.0)) / vec2(3.0, 2.0);
       float w = sin(q.x * 0.9 + uTime * 0.8 + sin(q.y * 1.1 + uTime * 0.5) * 1.7) + sin(q.y * 1.7 - uTime * 0.9 + sin(q.x * 0.6 - uTime * 0.4) * 1.5);
       vec3 col; float a;
       if (uUnder > 0.5) {
-        col = mix(vec3(0.30, 0.72, 0.84), vec3(0.62, 0.92, 0.96), step(0.5, w) * 0.6 + step(1.35, w) * 0.4);
+        col = mix(vec3(0.30, 0.72, 0.84), vec3(0.62, 0.92, 0.96), step(0.5, w) * 0.6 + step(1.35, w) * 0.4) * uTint;
         col = mix(col, uFog, smoothstep(12.0, 44.0, dist)); a = 0.86;
       } else {
-        col = mix(vec3(0.012, 0.16, 0.25), vec3(0.10, 0.42, 0.52), smoothstep(14.0, 58.0, dist));
+        col = mix(vec3(0.012, 0.16, 0.25), vec3(0.10, 0.42, 0.52), smoothstep(14.0, 58.0, dist)) * uTint;
         col += vec3(0.05, 0.12, 0.13) * step(0.6, w) * smoothstep(8.0, 20.0, dist) + vec3(0.35, 0.42, 0.36) * step(1.72, w) * smoothstep(17.0, 26.0, dist); a = 0.88;
       }
       gl_FragColor = vec4(col, a);
       #include <colorspace_fragment>
     }` });
+dressers.push(sea => { SHALLOW.set(sea.water[0]); MID.set(sea.water[1]); surfMat.uniforms.uTint.value.set(sea.surf); });
 const surf = new THREE.Mesh(new THREE.PlaneGeometry(400, 80), surfMat);
 surf.rotation.x = Math.PI / 2; surf.position.y = 0.02; scene.add(surf);
 // open water: a dithered vertical gradient behind everything, lighter towards the surface
@@ -586,27 +675,35 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), waterMat); water.fru
 const flat = (c, extra) => new THREE.MeshBasicMaterial({ color: c, fog: false, ...extra });
 const aboveWater = [], clouds = [];
 const above = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m); aboveWater.push(m); return m; };
-{ // sky and the village on the shore: green slopes under misty mountains
+{ // sky and the village on the shore: slopes under misty mountains, coloured by dressSea
   const skyGeo = new THREE.PlaneGeometry(420, 70, 1, 14), sp = skyGeo.attributes.position, sc = [], c = new THREE.Color(), lo = new THREE.Color(0xffe9c4), mid = new THREE.Color(0xa9dcec), hi = new THREE.Color(0x4fa6d6);
   for (let i = 0; i < sp.count; i++) { const y = sp.getY(i) + 35; c.copy(lo).lerp(mid, smooth(2, 16, y)).lerp(hi, smooth(14, 40, y)); sc.push(c.r, c.g, c.b); }
   skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
   above(skyGeo, flat(0xffffff, { vertexColors: true }), 0, 35.05, -50);
   above(new THREE.CircleGeometry(2.6, 12), flat(0xfff6d6), 9, 19, -49.8);
-  const hillY = [];
-  for (const [z, base, amp, f, color, step] of [[-49, 11, 5, 0.13, 0x9fc4cf, 2.5], [-48, 7.5, 3.6, 0.17, 0x6fa39a, 2.2], [-47, 4.6, 2.2, 0.14, 0x4d8f58, 2], [-45, 1.9, 1, 0.21, 0x3a7a45, 2]]) {
+  const hillY = [], hills = [], trees = [], houses = [];
+  for (const [z, base, amp, f, step] of [[-49, 11, 5, 0.13, 2.5], [-48, 7.5, 3.6, 0.17, 2.2], [-47, 4.6, 2.2, 0.14, 2], [-45, 1.9, 1, 0.21, 2]]) {
     const y = x => base + (Math.sin(x * f + z) + Math.sin(x * f * 2.7 + z * 3) * 0.4) * amp * 0.7; hillY.push(y);
     const s = new THREE.Shape(); s.moveTo(-110, 0); for (let x = -110; x <= 110; x += step) s.lineTo(x, y(x)); s.lineTo(110, 0);
-    above(new THREE.ShapeGeometry(s), flat(color), 0, 0.03, z);
+    hills.push(above(new THREE.ShapeGeometry(s), flat(0xffffff), 0, 0.03, z));
   }
-  const tree = new THREE.ConeGeometry(0.7, 2.2, 5), treeMats = [flat(0x2c6238), flat(0x37733f)];
-  for (let i = 0; i < 46; i++) { const x = rand(-48, 44), k = i % 2; const t = above(tree, treeMats[k], x, (k ? hillY[3](x) : hillY[2](x) * rand(0.75, 1)) + 0.7, k ? -44.9 : -46.8); t.scale.setScalar(rand(0.7, 1.25)); }
-  const wall = new THREE.PlaneGeometry(2.2, 1.8), walls = [0xf6efdf, 0xf0d9b0, 0xd9e6e4, 0xe9b9a0].map(v => flat(v)), win = new THREE.PlaneGeometry(0.42, 0.5), winMat = flat(0x35566a), door = flat(0x7a4a2c);
-  const roof = new THREE.ShapeGeometry(new THREE.Shape([[-1.4, 0], [1.4, 0], [0.8, 0.95], [-0.8, 0.95]].map(p => new THREE.Vector2(...p)))), roofMats = [flat(0xc4532f), flat(0xa8432a)];
+  const tree = new THREE.ConeGeometry(0.7, 2.2, 5), treeMats = [0, 1].map(() => flat(0xffffff, { side: THREE.DoubleSide }));
+  const frond = (a, l) => { const c = Math.cos(a) * l, s = Math.sin(a) * l; return [0, 0.75, 0, c * 0.6, 0.95 + s * 0.6, 0, c, 0.6 + s, 0]; };
+  const palm = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.1, -1.1, 0, 0.1, -1.1, 0, 0.07, 0.8, 0, ...[-0.3, 0.35, 0.95, 2.2, 2.8, 3.45].flatMap(a => frond(a, 1.15))], 3));
+  for (let i = 0; i < 46; i++) { const x = rand(-48, 44), k = i % 2; const t = above(tree, treeMats[k], x, (k ? hillY[3](x) : hillY[2](x) * rand(0.75, 1)) + 0.7, k ? -44.9 : -46.8); t.scale.setScalar(rand(0.7, 1.25)); trees.push([t, t.position.y - 0.7, k]); }
+  const wall = new THREE.PlaneGeometry(2.2, 1.8), walls = [0, 1, 2, 3].map(() => flat(0xffffff)), win = new THREE.PlaneGeometry(0.42, 0.5), winMat = flat(0x35566a), door = flat(0x7a4a2c);
+  const roof = new THREE.ShapeGeometry(new THREE.Shape([[-1.4, 0], [1.4, 0], [0.8, 0.95], [-0.8, 0.95]].map(p => new THREE.Vector2(...p)))), roofMats = [flat(0xffffff), flat(0xffffff)];
   for (let i = 0; i < 18; i++) {
     const row = i % 3, x = -30 + i * 3.1 + rand(-0.5, 0.5), y = [1.05, 2.9, 4.9][row] + rand(-0.2, 0.3), z = [-43.4, -44.2, -44.6][row];
-    above(wall, walls[i % 4], x, y, z); above(roof, roofMats[i % 2], x, y + 0.88, z + 0.02);
-    above(win, winMat, x - 0.6, y + 0.2, z + 0.04); above(win, winMat, x + 0.6, y + 0.2, z + 0.04); above(win, door, x, y - 0.6, z + 0.04).scale.y = 1.2;
+    houses.push([above(wall, walls[i % 4], x, y, z), above(roof, roofMats[i % 2], x, y + 0.88, z + 0.02),
+      above(win, winMat, x - 0.6, y + 0.2, z + 0.04), above(win, winMat, x + 0.6, y + 0.2, z + 0.04), above(win, door, x, y - 0.6, z + 0.04)]); houses[i][4].scale.y = 1.2;
   }
+  dressers.push(sea => {
+    hills.forEach((h, i) => { h.material.color.set(sea.hills[i]); h.scale.y = i < 2 ? sea.hillHeight : 1; });
+    for (const [t, y, k] of trees) { t.geometry = sea.palms ? palm : tree; t.position.y = y + 0.7 * (sea.palms ? 1.3 : 1); }
+    treeMats.forEach((m, i) => m.color.set(sea.trees[i])); walls.forEach((m, i) => m.color.set(sea.walls[i])); roofMats.forEach((m, i) => m.color.set(sea.roofs[i]));
+    houses.forEach((parts, i) => { for (const m of parts) m.userData.off = i % sea.houses > 0; }); // houses: 1 is a full village, 4 a few huts
+  });
   above(new THREE.PlaneGeometry(74, 0.5), flat(0x9a9484), -4, 0.25, -43.2); // quay
   above(new THREE.PlaneGeometry(1, 4.4), flat(0xf6efdf), 15, 2.4, -43); above(new THREE.PlaneGeometry(1.02, 0.8), flat(0xd9573b), 15, 2.6, -42.98); // lighthouse
   above(new THREE.PlaneGeometry(1.4, 0.3), flat(0x35424a), 15, 4.7, -42.98); above(new THREE.PlaneGeometry(0.8, 0.7), flat(0xffe08a), 15, 5.2, -42.98); above(new THREE.CircleGeometry(0.6, 6, 0, Math.PI), flat(0xc4532f), 15, 5.5, -42.97);
@@ -773,6 +870,87 @@ const SHAPES = {
     tail: [[0, 0.06], [-0.13, 0.13], [-0.13, -0.13], [0, -0.06]], ped: -0.37,
     thick: 0.06, back: 0x7a6546, belly: 0x6b583c, split: -2, eye: [0.33, 0.16, 0.03], eye2: [0.25, 0.24, 0.03],
     knobs: 0xb39a72 },
+  // Extras: fins are flat outlines ([points, colour, how far they stand out from the body]), bands are upright stripes cut from the body ([x0, x1, colour]), dots are [colour, [x, y, r], ...]
+  barbun: { // red mullet: steep forehead, rosy red with a yellow line, two barbels under the chin
+    body: [[0.48, -0.03], [0.43, 0.06], [0.33, 0.12], [0.14, 0.13], [-0.1, 0.1], [-0.36, 0.035], [-0.36, -0.03], [-0.1, -0.075], [0.2, -0.095], [0.42, -0.08]],
+    tail: [[0, 0.03], [-0.14, 0.13], [-0.08, 0], [-0.14, -0.13], [0, -0.03]], ped: -0.36,
+    thick: 0.13, back: 0xd8452f, belly: 0xf6b39a, split: 0.0, eye: [0.33, 0.055, 0.035], stripe: { color: 0xf5c84a, y: 0.0, x0: 0.24, x1: -0.34, h: 0.022 },
+    fins: [[[[0.16, 0.12], [0.08, 0.23], [-0.02, 0.12]], 0xf08a5a], [[[-0.1, 0.09], [-0.17, 0.16], [-0.24, 0.06]], 0xf08a5a], [[[0.42, -0.07], [0.3, -0.19], [0.36, -0.075]], 0xffe0c0], [[[0.02, -0.08], [-0.05, -0.16], [-0.1, -0.07]], 0xf08a5a]] },
+  aslan: { // lionfish: red and white bands, a crown of long spines and fan-like side fins
+    body: [[0.48, -0.01], [0.38, 0.09], [0.2, 0.15], [0, 0.15], [-0.2, 0.1], [-0.34, 0.05], [-0.34, -0.05], [-0.15, -0.12], [0.1, -0.15], [0.32, -0.12], [0.46, -0.06]],
+    tail: [[0, 0.05], [-0.13, 0.12], [-0.2, 0.06], [-0.2, -0.06], [-0.13, -0.12], [0, -0.05]], tailColor: 0xf0c8a8, ped: -0.34,
+    thick: 0.16, back: 0xb8362a, belly: 0xc8483a, split: 0, eye: [0.34, 0.05, 0.035],
+    bands: [[0.26, 0.22, 0xfff0e0], [0.15, 0.11, 0xfff0e0], [0.04, 0, 0xfff0e0], [-0.07, -0.11, 0xfff0e0], [-0.18, -0.22, 0xfff0e0], [-0.28, -0.31, 0xfff0e0]],
+    fins: [...[[0.24, 0.3], [0.16, 0.4], [0.08, 0.45], [0, 0.44], [-0.08, 0.38]].map(([x, h], i) => [[[x + 0.03, 0.1], [x - 0.07, h], [x - 0.03, 0.1]], i % 2 ? 0xfff0e0 : 0xb8362a]), [[[-0.14, 0.09], [-0.3, 0.24], [-0.26, 0.07]], 0xf0c8a8],
+      [[[-0.1, -0.1], [-0.28, -0.24], [-0.24, -0.07]], 0xf0c8a8], ...[[-0.04, -0.4], [0.04, -0.42], [0.12, -0.38], [-0.14, -0.33]].map(([x, y], i) => [[[0.2, -0.02], [x, y], [0.11, -0.06]], i % 2 ? 0xfff0e0 : 0xb8362a, 0.04])] },
+  barakuda: { // barracuda: a long silver spear with a jutting jaw, dark bars and two small fins set far apart
+    body: [[0.47, 0.01], [0.34, 0.045], [0.1, 0.062], [-0.2, 0.05], [-0.38, 0.02], [-0.38, -0.02], [-0.2, -0.045], [0.1, -0.06], [0.33, -0.05], [0.5, -0.018], [0.4, -0.004]],
+    tail: [[0, 0.02], [-0.12, 0.1], [-0.06, 0], [-0.12, -0.1], [0, -0.02]], tailColor: 0x39505c, ped: -0.38,
+    thick: 0.07, back: 0x5b7c8c, belly: 0xe4ecee, split: 0.015, eye: [0.33, 0.012, 0.016],
+    fins: [[[[0.08, 0.055], [0, 0.11], [-0.02, 0.055]], 0x39505c], [[[-0.17, 0.045], [-0.25, 0.11], [-0.26, 0.04]], 0x39505c], [[[-0.17, -0.04], [-0.25, -0.1], [-0.26, -0.035]], 0x39505c],
+      ...[0.2, 0.12, 0.04, -0.04, -0.12, -0.2, -0.28].map(x => [[[x, 0.045], [x - 0.02, 0], [x - 0.035, 0.045]], 0x39505c, 0.012])] },
+  muren: { // moray eel: a thick, wavy ribbon with a fin all along its back, yellow on brown, mouth open
+    body: [[0.5, 0.05], [0.42, 0.085], [0.32, 0.09], [0.18, 0.06], [0.02, 0.1], [-0.14, 0.1], [-0.3, 0.03], [-0.3, -0.03], [-0.14, 0.0], [0.02, -0.01], [0.18, -0.06], [0.32, -0.045], [0.45, -0.01], [0.41, 0.022]],
+    tail: [[0, 0.035], [-0.12, 0.05], [-0.22, 0.02], [-0.12, -0.02], [0, -0.035]], ped: -0.29,
+    thick: 0.075, back: 0x6a4a22, belly: 0x9a7432, split: 0.01, eye: [0.41, 0.055, 0.014],
+    fins: [[[[0.32, 0.08], [0.18, 0.09], [0.02, 0.13], [-0.14, 0.13], [-0.3, 0.06], [-0.3, 0.01], [-0.14, 0.05], [0.02, 0.05], [0.18, 0.03]], 0x4a3218]],
+    dots: [0xf2cc4a, [0.32, 0.03, 0.018], [0.25, 0.0, 0.022], [0.2, 0.035, 0.014], [0.13, -0.01, 0.02], [0.06, 0.04, 0.022], [-0.01, 0.065, 0.015], [-0.05, 0.025, 0.018], [-0.13, 0.06, 0.022], [-0.21, 0.035, 0.016], [-0.26, 0.01, 0.014]] },
+  palyaco: { // clownfish: bright orange with three white bands edged in black, round fins
+    body: [[0.49, 0.0], [0.42, 0.11], [0.25, 0.19], [0.05, 0.2], [-0.15, 0.16], [-0.33, 0.07], [-0.33, -0.07], [-0.15, -0.16], [0.05, -0.2], [0.25, -0.18], [0.42, -0.1]],
+    tail: [[0, 0.07], [-0.1, 0.13], [-0.19, 0.08], [-0.19, -0.08], [-0.1, -0.13], [0, -0.07]], ped: -0.32,
+    thick: 0.16, back: 0xf2671a, belly: 0xff8a2a, split: 0, eye: [0.37, 0.05, 0.04],
+    bands: [[0.29, 0.13, 0x1c1410], [0.27, 0.15, 0xffffff], [0.02, -0.12, 0x1c1410], [0, -0.1, 0xffffff], [-0.24, -0.31, 0x1c1410], [-0.255, -0.295, 0xffffff]],
+    fins: [[[[0.14, 0.18], [0.08, 0.28], [-0.04, 0.22], [-0.14, 0.28], [-0.22, 0.12]], 0xf2671a], [[[-0.02, -0.18], [-0.12, -0.28], [-0.2, -0.13]], 0xf2671a], [[[0.13, -0.02], [0.02, -0.02], [-0.02, -0.1], [0.06, -0.13]], 0xffa24a, 0.05]] },
+  kelebek: { // butterflyfish: a tall yellow disc with a black mask, thin slanted lines and a pointed snout
+    body: [[0.5, -0.02], [0.38, 0.05], [0.27, 0.2], [0.1, 0.32], [-0.1, 0.35], [-0.27, 0.26], [-0.32, 0.08], [-0.32, -0.08], [-0.27, -0.25], [-0.1, -0.33], [0.1, -0.3], [0.27, -0.18], [0.38, -0.08]],
+    tail: [[0, 0.07], [-0.14, 0.1], [-0.14, -0.1], [0, -0.07]], tailColor: 0xfff6d0, ped: -0.32,
+    thick: 0.1, back: 0xf7c81e, belly: 0xffdf4a, split: 0, eye: [0.28, 0.05, 0.035],
+    bands: [[0.33, 0.22, 0x1d1a20], [-0.24, -0.29, 0x1d1a20]],
+    fins: [0.12, 0.02, -0.08, -0.18].map(x => [[[x, 0.2], [x + 0.022, 0.2], [x - 0.03, -0.18], [x - 0.052, -0.18]], 0xe07a1a, 0.012]) },
+  papagan: { // parrotfish: turquoise and pink with a beak and a yellow crescent tail
+    body: [[0.48, 0.0], [0.43, 0.09], [0.28, 0.17], [0.05, 0.19], [-0.18, 0.14], [-0.36, 0.06], [-0.36, -0.05], [-0.18, -0.13], [0.05, -0.17], [0.28, -0.15], [0.43, -0.07]],
+    tail: [[0, 0.05], [-0.16, 0.17], [-0.1, 0], [-0.16, -0.17], [0, -0.05]], tailColor: 0xf7cf3c, ped: -0.35,
+    thick: 0.17, back: 0x18b0a8, belly: 0x54d8b8, split: -0.02, eye: [0.33, 0.065, 0.028],
+    fins: [[[[0.24, 0.16], [0.12, 0.235], [-0.2, 0.2], [-0.28, 0.08]], 0xf06aa0], [[[0, -0.15], [-0.12, -0.22], [-0.26, -0.07]], 0xf06aa0], [[[0.51, 0.035], [0.44, 0.05], [0.42, -0.045], [0.5, -0.035]], 0xfff0d8, 0.02],
+      [[[0.44, -0.01], [0.24, -0.02], [0.24, -0.045], [0.42, -0.04]], 0xf06aa0, 0.012], [[[0.16, 0.0], [0.02, 0.03], [0.0, -0.07]], 0x2a78d8, 0.05]] },
+  vatoz: { // bluespotted ray, seen from above: a sandy disc with electric blue spots, a whip tail and eyes on top
+    body: [[0.38, 0.0], [0.33, 0.13], [0.16, 0.3], [-0.02, 0.35], [-0.18, 0.24], [-0.25, 0.06], [-0.25, -0.06], [-0.18, -0.24], [-0.02, -0.35], [0.16, -0.3], [0.33, -0.13]],
+    tail: [[0, 0.045], [-0.2, 0.03], [-0.45, 0.012], [-0.45, -0.012], [-0.2, -0.03], [0, -0.045]], tailColor: 0x3f78c8, ped: -0.24,
+    thick: 0.06, back: 0xb8904a, belly: 0xc49c54, split: -2, eye: [0.23, 0.075, 0.028], eye2: [0.23, -0.075, 0.028],
+    dots: [0x2f8cff, [0.1, 0.0, 0.035], [0.08, 0.14, 0.03], [0.08, -0.14, 0.03], [-0.04, 0.07, 0.035], [-0.04, -0.07, 0.035], [-0.02, 0.22, 0.032], [-0.02, -0.22, 0.032], [-0.14, 0.0, 0.03], [-0.13, 0.13, 0.028], [-0.13, -0.13, 0.028], [0.18, 0.2, 0.022], [0.18, -0.2, 0.022]] },
+  ucan: { // flying fish: a slim blue body with huge wing-like fins and a longer lower tail lobe
+    body: [[0.48, 0.01], [0.38, 0.06], [0.15, 0.085], [-0.12, 0.07], [-0.36, 0.025], [-0.36, -0.02], [-0.12, -0.06], [0.15, -0.075], [0.38, -0.05]],
+    tail: [[0, 0.025], [-0.13, 0.11], [-0.07, 0], [-0.18, -0.17], [0, -0.025]], ped: -0.36,
+    thick: 0.1, back: 0x1f56b0, belly: 0xe8f2f8, split: 0.01, eye: [0.36, 0.015, 0.035],
+    fins: [[[[0.2, 0.05], [0.0, 0.36], [-0.16, 0.38], [-0.12, 0.24], [0.02, 0.03]], 0x7fc4f0], [[[0.18, -0.02], [-0.06, 0.22], [-0.24, 0.2], [-0.02, -0.04]], 0xb8e2fa, 0.05], [[[-0.12, -0.04], [-0.26, -0.15], [-0.22, -0.03]], 0x7fc4f0]] },
+  mahi: { // mahi-mahi: blunt high forehead, gold flanks, green back and one long blue fin from head to tail
+    body: [[0.46, -0.06], [0.45, 0.06], [0.38, 0.14], [0.24, 0.16], [0, 0.12], [-0.22, 0.065], [-0.38, 0.025], [-0.38, -0.025], [-0.22, -0.06], [0, -0.11], [0.24, -0.14], [0.4, -0.12]],
+    tail: [[0, 0.025], [-0.17, 0.19], [-0.08, 0], [-0.17, -0.19], [0, -0.025]], tailColor: 0xf0d03c, ped: -0.38,
+    thick: 0.1, back: 0x1c9c6c, belly: 0xf6d83c, split: 0.02, eye: [0.36, 0.0, 0.026],
+    fins: [[[[0.36, 0.12], [0.28, 0.25], [0.1, 0.22], [-0.15, 0.155], [-0.33, 0.07], [-0.3, 0.03]], 0x1f62d0], [[[-0.02, -0.09], [-0.1, -0.15], [-0.32, -0.06], [-0.28, -0.03]], 0x1f62d0], [[[0.2, -0.03], [0.06, -0.08], [0.09, -0.02]], 0x1f62d0, 0.04]],
+    dots: [0x2a78d8, [0.24, 0.04, 0.012], [0.16, -0.03, 0.012], [0.08, 0.03, 0.012], [0.0, -0.04, 0.012], [-0.06, 0.02, 0.01], [0.27, -0.06, 0.012]] },
+  yelken: { // sailfish: a long bill, a huge blue sail and a crescent tail
+    body: [[0.5, 0.0], [0.26, 0.022], [0.18, 0.055], [0.04, 0.07], [-0.18, 0.05], [-0.38, 0.015], [-0.38, -0.015], [-0.18, -0.045], [0.04, -0.06], [0.18, -0.045], [0.26, -0.012]],
+    tail: [[0, 0.015], [-0.12, 0.15], [-0.045, 0], [-0.12, -0.15], [0, -0.015]], tailColor: 0x1c3a78, ped: -0.38,
+    thick: 0.07, back: 0x1c3f86, belly: 0xd4dee6, split: 0.005, eye: [0.19, 0.012, 0.014],
+    fins: [[[[0.13, 0.05], [0.12, 0.19], [0.04, 0.29], [-0.08, 0.32], [-0.2, 0.26], [-0.25, 0.12], [-0.23, 0.03]], 0x2a62d8], ...[0.05, -0.03, -0.11, -0.18].map(x => [[[x, 0.06], [x - 0.02, 0.25], [x - 0.032, 0.25], [x - 0.014, 0.05]], 0x7fb0ff, -0.045]),
+      [[[0.1, -0.05], [0.0, -0.16], [0.06, -0.05]], 0x1c3a78], [[[-0.24, -0.03], [-0.3, -0.09], [-0.31, -0.02]], 0x1c3a78]] },
+  fener: { // anglerfish: a dark ball with a wide toothy mouth and a glowing lure to draw in its prey
+    body: [[0.42, 0.16], [0.28, 0.27], [0.06, 0.29], [-0.16, 0.2], [-0.33, 0.07], [-0.33, -0.06], [-0.16, -0.2], [0.06, -0.3], [0.28, -0.29], [0.47, -0.15], [0.42, -0.1], [0.22, -0.12], [0.16, -0.02], [0.24, 0.06]],
+    tail: [[0, 0.05], [-0.15, 0.13], [-0.13, 0], [-0.15, -0.13], [0, -0.05]], ped: -0.32,
+    thick: 0.24, back: 0x4a3a56, belly: 0x6a5470, split: 0, eye: [0.25, 0.15, 0.026], lure: [0.5, 0.36, 0.045],
+    fins: [[[[-0.08, 0.2], [-0.2, 0.3], [-0.28, 0.08]], 0x33283e], [[[-0.06, -0.22], [-0.2, -0.29], [-0.27, -0.07]], 0x33283e], [[[0.2, 0.25], [0.3, 0.42], [0.5, 0.38], [0.5, 0.36], [0.31, 0.395], [0.23, 0.25]], 0x8a7494, -0.2], [[[0.0, 0.0], [-0.12, 0.05], [-0.12, -0.09]], 0x33283e, 0.04],
+      ...[0.28, 0.34, 0.4].map((x, i) => [[[x - 0.02, 0.07 + i * 0.027], [x, -0.005 + i * 0.03], [x + 0.022, 0.095 + i * 0.027]], 0xf6f2dc, -0.04]), ...[0.26, 0.32, 0.38, 0.43].map(x => [[[x - 0.02, -0.12], [x + 0.005, -0.03], [x + 0.022, -0.11]], 0xf6f2dc, -0.04])] },
+};
+const slab = (pts, x0, x1) => { // the part of an outline between two upright cuts
+  for (const [edge, side] of [[x0, -1], [x1, 1]]) {
+    pts = pts.flatMap((p, i) => {
+      const q = pts[(i + 1) % pts.length], a = (p[0] - edge) * side >= 0, b = (q[0] - edge) * side >= 0;
+      const cut = a === b ? [] : [[edge, lerp(p[1], q[1], (edge - p[0]) / (q[0] - p[0]))]];
+      return a ? [p, ...cut] : cut;
+    });
+  }
+  return pts;
 };
 const shapeGeo = (pts, L, thick, back, belly, split) => {
   const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x * L, y * L)));
@@ -788,13 +966,28 @@ const shapeGeo = (pts, L, thick, back, belly, split) => {
   return g;
 };
 const eyeWhite = new THREE.MeshBasicMaterial({ color: 0xf4efe3 }), eyeBlack = new THREE.MeshBasicMaterial({ color: 0x0c0c0c });
-const discGeo = new THREE.CircleGeometry(1, 8);
-function makeFishMesh(t, key) {
+const discGeo = new THREE.CircleGeometry(1, 8), lureMat = new THREE.MeshBasicMaterial({ color: 0xb8fff0, fog: false }), haloMat = new THREE.MeshBasicMaterial({ color: 0x3fd8c0, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const fishGeos = {}; // [body, tail] of each species, shared by all fish of that species
+function fishGeo(key, L) {
+  if (fishGeos[key]) return fishGeos[key];
+  const S = SHAPES[key], one = (pts, color, out) => shapeGeo(pts, L, Math.max(0.01, S.thick + out), color, color, 0);
+  const parts = [shapeGeo(S.body, L, S.thick, S.back, S.belly, S.split)];
+  (S.bands || []).forEach(([x0, x1, color], i) => parts.push(one(slab(S.body, x0, x1), color, (0.006 + i % 2 * 0.004) / L))); // later bands lie on top of earlier ones
+  for (const [pts, color, out] of S.fins || []) parts.push(one(pts, color, out ?? 0.015 - S.thick));
+  const [dotColor, ...dots] = S.dots || [];
+  for (const [x, y, r] of dots) parts.push(one(Array.from({ length: 6 }, (_, i) => [x + Math.cos(i * Math.PI / 3) * r, y + Math.sin(i * Math.PI / 3) * r]), dotColor, 0.012 / L));
+  return fishGeos[key] = [merge(parts), shapeGeo(S.tail, L, S.thick * 0.35, S.tailColor ?? S.back, S.tailColor ?? S.belly, S.split)];
+}
+function makeFishMesh(t, key, shiny = false) {
   const S = SHAPES[key], L = t.len, g = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, flatShading: true });
-  g.add(new THREE.Mesh(shapeGeo(S.body, L, S.thick, S.back, S.belly, S.split), mat));
+  if (!shiny) { // lamplight brings out a fish's own markings; a shiny one glows gold all over
+    mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor;'); };
+    mat.customProgramCacheKey = () => 'fish';
+  }
+  const [bodyGeo, tailGeo] = fishGeo(key, L); g.add(new THREE.Mesh(bodyGeo, mat));
   const tailPivot = new THREE.Group(); tailPivot.position.x = S.ped * L + 0.01 * L; g.add(tailPivot);
-  tailPivot.add(new THREE.Mesh(shapeGeo(S.tail, L, S.thick * 0.35, S.back, S.belly, S.split), mat));
+  tailPivot.add(new THREE.Mesh(tailGeo, mat));
   const zf = S.thick * L * 0.85 + 0.01;
   const addEye = ([ex, ey, er]) => {
     for (const side of [1, -1]) {
@@ -818,8 +1011,11 @@ function makeFishMesh(t, key) {
       k.position.set((0.02 + Math.cos(a) * r) * L, Math.sin(a) * r * L, zf); g.add(k);
     }
   }
-  if (t.bottom) g.rotation.x = -0.55; // lies on the seabed, tilted so its eyed side faces the camera
-  g.userData.tail = tailPivot; g.userData.mat = mat; g.userData.base = new THREE.Color(S.belly);
+  if (S.lure) for (const [m, k, z] of [[lureMat, 1, 0], [haloMat, 3.2, 0.02]]) for (const side of [1, -1]) {
+    const [x, y, r] = S.lure, d = new THREE.Mesh(discGeo, m); d.scale.setScalar(r * L * k); d.position.set(x * L, y * L, side * (0.03 + z)); if (side < 0) d.rotation.y = Math.PI; g.add(d);
+  }
+  if (t.flat) g.rotation.x = -0.55; // lies on the seabed, tilted so its eyed side faces the camera
+  g.userData.tail = tailPivot; g.userData.mat = mat; g.userData.base = new THREE.Color(shiny ? S.belly : 0xffffff);
   return g;
 }
 // each catch gets its own weight (60% to 150% of the species average, skewed small); price scales with weight, size with its cube root
@@ -835,10 +1031,10 @@ function spawnFish(key, far) {
     if (-floor < t.min + 2) continue;
     if (far && Math.abs(x - D.x) < 14) continue;
     const y = t.bottom ? floor + 0.5 : -rand(t.min, Math.min(t.max, -floor - 1));
-    const mesh = makeFishMesh(t, key); scene.add(mesh);
+    const shiny = Math.random() < SHINY_CHANCE; // rare golden variant, sells for SHINY_MULT times more
+    const mesh = makeFishMesh(t, key, shiny); scene.add(mesh);
     const dir = Math.random() < 0.5 ? -1 : 1;
     const { kg, size } = rollWeight(t); mesh.scale.multiplyScalar(size);
-    const shiny = Math.random() < SHINY_CHANCE; // rare golden variant, sells for SHINY_MULT times more
     fishes.push({ key, t, mesh, x, y, kg, shiny, val: Math.max(1, Math.round(t.val * kg / t.kg * (shiny ? SHINY_MULT : 1))), size, vx: dir * t.speed * 0.4, vy: 0, hp: t.hp, stun: 0, wob: rand(0, 6), turn: rand(2, 6) });
     return;
   }
@@ -846,6 +1042,7 @@ function spawnFish(key, far) {
 const jellyGeo = new THREE.SphereGeometry(0.5, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), armGeo = new THREE.BoxGeometry(0.07, 0.9, 0.07).translate(0, -0.45, 0), coreGeo = new THREE.IcosahedronGeometry(0.2, 0);
 const armMat = new THREE.MeshLambertMaterial({ color: 0xf7b6e2, emissive: 0x6a2f5a, transparent: true, opacity: 0.7 }), coreMat = new THREE.MeshLambertMaterial({ color: 0xffe0f4, emissive: 0xa85a90 });
 const jellyMat = new THREE.MeshLambertMaterial({ color: 0xf08bd0, emissive: 0x6a1f55, transparent: true, opacity: 0.85, flatShading: true });
+dressers.push(sea => { for (const [m, k] of [[jellyMat, 0.18], [armMat, 0.2], [coreMat, 0.4]]) m.emissive.copy(m.color.set(sea.jelly)).multiplyScalar(k); });
 function spawnJelly(far) {
   for (let tries = 0; tries < 40; tries++) {
     const x = rand(-SEA_X + 3, SEA_X - 3), floor = seabedY(x);
@@ -875,11 +1072,11 @@ const haulVal = list => list.reduce((s, f) => s + f.val, 0);
 function resetWorld() {
   for (const f of fishes) scene.remove(f.mesh); fishes.length = 0;
   for (const j of jellies) scene.remove(j.mesh); jellies.length = 0;
-  for (const k in FISH) for (let i = 0; i < fishCount(k); i++) spawnFish(k, false);
+  for (const k of fishOf(site.sea)) for (let i = 0; i < fishCount(k); i++) spawnFish(k, false);
   for (let i = 0; i < JELLY.count; i++) spawnJelly(false);
 }
 let nextSite = site;
-function setNextSite(seed) { nextSite = planSite(seed); save.site = seed; persist(); }
+function setNextSite(seed, sea = nextSite.sea) { nextSite = planSite(seed, sea); save.site = seed; save.sea = sea; persist(); dressSea(sea); }
 
 // ---------- Story ----------
 // One chapter for now. save.story is the scene Temel is up to: scenes 0 and 1 each lead to a dive with a goal, 2 is the ending, 3 means finished.
@@ -938,6 +1135,7 @@ const storyStep = () => clamp(Math.floor(save.story) || 0, 0, STORY.length);
 function playStory() { // from the menu, or on to the next scene
   if (storyStep() >= STORY.length) { save.story = 0; persist(); }
   const i = storyStep(); story = STORY[i];
+  shownSea = null; dressSea(HOME); // the story happens at home
   nene.visible = true; chestOpen = 0; chestSpot = i === 2 ? 'deck' : null;
   talk(story.lines.filter(l => !l.once || !save.storyPaid), i < STORY.length - 1 ? startDive : () => {
     save.story = STORY.length;
@@ -945,7 +1143,7 @@ function playStory() { // from the menu, or on to the next scene
     persist(); leaveStory();
   });
 }
-function leaveStory() { state = 'harbour'; story = null; nene.visible = false; chestSpot = null; showHarbour(null); }
+function leaveStory() { state = 'harbour'; story = null; nene.visible = false; chestSpot = null; dressSea(nextSite.sea); showHarbour(null); }
 const chestHome = () => { const w = storySite.marks.find(m => m.kind === 'wreck'); chestAt.x = w.x + 2; chestAt.y = seabedY(chestAt.x) + 0.1; chestAt.armed = true; };
 function dropChest() { // released from the bag: it lands on the floor here, or by the wreck again if this is too deep to reach
   chestSpot = 'sea'; chestAt.x = D.x; chestAt.y = seabedY(D.x) + 0.1; chestAt.armed = false;
@@ -1046,11 +1244,31 @@ function shopHtml() {
 }
 function siteHtml(s) {
   const seen = s.marks.map(m => LANDMARKS[m.kind]).join(', ');
-  return `<div><b>${esc(s.name)}</b> <span class="sub">Harita ${s.seed}</span><small>${s.label}, en derin ${s.depth} m, ${s.cover.label}</small><small>${esc(FISH[s.plenty].name)} bol${seen ? ' · ' + seen : ''}</small></div><button class="ghost" id="reroll">Değiştir</button>`;
+  return `<div><b>${esc(s.name)}</b> <span class="sub">Harita ${s.seed}</span><small>${fishNames(s.sea)}</small><small>${s.label}, en derin ${s.depth} m, ${s.cover.label}</small><small>${esc(FISH[s.plenty].name)} bol${seen ? ' · ' + seen : ''}</small></div><button class="ghost" id="reroll">Değiştir</button>`;
 }
+const fishNames = sea => fishOf(sea).map(k => esc(FISH[k].name)).join(', ');
+let shownSea = null; // a sea that is still closed and only being looked at in the menu
 function showSite() {
-  $('site').innerHTML = siteHtml(nextSite);
-  $('reroll').addEventListener('click', () => { setNextSite(newSeed()); showSite(); $('reroll').focus(); });
+  const now = shownSea || nextSite.sea, sea = SEAS[now], go = $('go');
+  $('seas').innerHTML = Object.entries(SEAS).map(([k, v]) => {
+    const open = save.seas.includes(k);
+    return `<button data-sea="${k}" class="${open ? '' : 'shut'}" aria-pressed="${k === now}">${esc(v.name)}<small>${open ? 'Açık' : v.cost + ' altın'}</small></button>`;
+  }).join('');
+  $('site').innerHTML = shownSea ? `<div><b>${esc(sea.name)}</b><small>${esc(sea.about)}</small><small>${fishNames(now)}</small></div>` : siteHtml(nextSite);
+  go.textContent = shownSea ? `${sea.it} aç: ${sea.cost} altın` : `${sea.to} dal`;
+  go.disabled = !!shownSea && save.coins < sea.cost;
+  $('seas').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { showSea(b.dataset.sea); $('seas').querySelector(`[data-sea=${b.dataset.sea}]`).focus({ preventScroll: true }); }));
+  $('reroll')?.addEventListener('click', () => { setNextSite(newSeed()); showSite(); $('reroll').focus(); });
+}
+function showSea(key) {
+  if (save.seas.includes(key)) { shownSea = null; if (key !== nextSite.sea) setNextSite(newSeed(), key); else dressSea(key); }
+  else { shownSea = key; dressSea(key); }
+  showSite();
+}
+function openSea() {
+  const key = shownSea, cost = SEAS[key].cost;
+  if (save.coins < cost) return;
+  save.coins -= cost; save.seas.push(key); showSea(key); refreshShop();
 }
 const storyHtml = () => {
   const i = storyStep(), over = i >= STORY.length;
@@ -1060,13 +1278,14 @@ function showHarbour(res) {
   const card = $('harbourCard');
   let html;
   if (!res) {
-    html = `<h1>Pixel Fishing</h1><p class="sub">Prototip · Temel, Karadeniz açıklarında dalıyor</p>
+    html = `<h1>Pixel Fishing</h1><p class="sub">Prototip · Karadenizli dalgıç Temel</p>
       ${story ? '' : storyHtml()}
       <details ${save.dives ? '' : 'open'}><summary>Nasıl oynanır</summary><ul class="how"><li>Yüzmek için ekranın sol altında parmağını sürükle (klavyede WASD ya da ok tuşları).</li>
       <li>İşaretli balığa zıpkın atmak için Ateş düğmesine (ya da boşluk tuşuna) bas. Balığa dokunarak ya da tıklayarak kendin de nişan alabilirsin.</li>
       <li>Denizanasına değersen yakar. Uzaktan zıpkınlayabilirsin ama çok az para eder.</li>
       <li>Taşıdığın her kilo seni yavaşlatır ve daha çok hava harcatır. Çantanın %80'i dolunca batmaya başlarsın.</li>
       <li>Her dalış yeni bir noktaya yapılır. Liman menüsü aşağıda ne olduğunu söyler, Değiştir düğmesi başka bir nokta seçer.</li>
+      <li>Başka denizlerde başka balıklar yaşar. Altın biriktirip yeni bir deniz aç, sonra dilediğin denize dal.</li>
       <li>Ne kadar derine inebileceğini dalış elbisen belirler. Daha derin, daha bereketli sulara inmek için onu geliştir.</li>
       <li>Avını kurtarmak için teknenin ipine dön. Bayılırsan avın yalnızca yarısı sende kalır.</li></ul></details>`;
   } else {
@@ -1080,11 +1299,11 @@ function showHarbour(res) {
     if (total > 0) { save.coins += total; persist(); html += `<p>Limanda satıldı: <span class="coins">${total} altın</span></p>`; }
   }
   const won = !!story && storyStep() > STORY.indexOf(story); // this scene's goal is met, the next scene is waiting
-  const next = !story ? '<h2 style="margin-top:14px">Sıradaki dalış noktası</h2><div class="up" id="site"></div>'
+  const next = !story ? '<h2 style="margin-top:14px">Nereye dalalım?</h2><div class="seas" id="seas"></div><div class="up" id="site"></div>'
     : `<h2 style="margin-top:14px">Hikâye görevi</h2><p>${won ? 'Tamamlandı' : 'Henüz olmadı'}: ${esc(story.brief)}.</p>`;
   card.innerHTML = html + `${next}<h2 style="margin-top:14px">Ekipman <span class="coins" style="float:right">${save.coins} altın</span></h2>${shopHtml()}
     <p class="sub">En derin dalış ${save.best} m · ${save.dives} dalış</p>
-    <div class="actions">${story ? '<button class="ghost" id="leave">Hikâyeden çık</button>' : ''}<button id="go">${story ? (won ? 'Hikâyeye devam' : 'Tekrar dene') : 'Serbest dalış'}</button></div>`;
+    <div class="actions">${story ? '<button class="ghost" id="leave">Hikâyeden çık</button>' : ''}<button id="go">${story ? (won ? 'Hikâyeye devam' : 'Tekrar dene') : 'Dal'}</button></div>`;
   if (!story) showSite();
   $('story')?.addEventListener('click', playStory); $('leave')?.addEventListener('click', leaveStory);
   $('harbour').style.display = 'flex';
@@ -1092,7 +1311,7 @@ function showHarbour(res) {
     const k = b.dataset.up, u = UP[k], cost = u.cost[save[k] + 1];
     if (save.coins >= cost) { save.coins -= cost; save[k]++; persist(); refreshShop(); }
   }));
-  $('go').addEventListener('click', won ? playStory : startDive);
+  $('go').addEventListener('click', () => (won ? playStory : !story && shownSea ? openSea : startDive)());
 }
 function refreshShop() { const c = $('harbourCard'), y = c.scrollTop; showHarbour(null); c.scrollTop = y; }
 function showBag() {
@@ -1347,7 +1566,7 @@ function visuals(dt, t) {
   fogCol.copy(SHALLOW).lerp(MID, smooth(0, 0.25, d)).lerp(DEEP, smooth(0.2, 0.6, d));
   scene.fog.color.copy(fogCol); scene.background.copy(fogCol);
   surfMat.uniforms.uFog.value.copy(fogCol); surfMat.uniforms.uUnder.value = camUnder ? 1 : 0; water.visible = camUnder;
-  for (const m of aboveWater) m.visible = !camUnder; // underwater, the surface reads as a bright ceiling, not a view of the shore
+  for (const m of aboveWater) m.visible = !camUnder && !m.userData.off; // underwater, the surface reads as a bright ceiling, not a view of the shore
   // fog is measured from the camera, which sits ~13-19 m back: start it at the diver's plane so the
   // lamp-lit area around Temel stays visible while open water beyond fades to black
   const camDist = camera.position.z;
@@ -1398,7 +1617,7 @@ function revealFish(fx, fy, dark) {
       if (cos > Math.cos(ang) || dist < 1.6) k = dark * (1 - dist / range) * 0.8;
     }
     m.emissive.copy(f.mesh.userData.base).multiplyScalar(k);
-    f.seen = dark < 0.7 || k > 0.02 || f.shiny;
+    f.seen = dark < 0.7 || k > 0.02 || f.shiny || !!f.t.glow; // a glowing lure gives its fish away
     if (f.shiny) { const g = 0.45 + Math.sin(performance.now() / 180 + f.wob) * 0.25; m.emissive.r += GOLD.r * g; m.emissive.g += GOLD.g * g; m.emissive.b += GOLD.b * g; }
   }
 }
@@ -1444,7 +1663,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 const askedSeed = Math.floor(+new URLSearchParams(location.search).get('map')); // ?map=123 opens one particular site
-if (askedSeed > 0) setNextSite(askedSeed);
+const askedSea = new URLSearchParams(location.search).get('sea'); // &sea=akdeniz puts it in that sea, open or not
+if (askedSeed > 0 || SEAS[askedSea]) setNextSite(askedSeed > 0 ? askedSeed : newSeed(), SEAS[askedSea] ? askedSea : nextSite.sea);
 buildSite(nextSite); resetWorld();
 showHarbour(null);
 requestAnimationFrame(frame);
