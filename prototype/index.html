@@ -35,7 +35,8 @@ button:disabled{background:#6d6a62;border-color:#4a4843;color:#2b2a27;cursor:def
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
 #bagBtn{margin-top:6px}
-#dash{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;display:none;font-size:15px}
+#shoot{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:84px;height:84px;padding:0;border-radius:50%;display:none;font-size:18px;font-weight:600;touch-action:none;-webkit-tap-highlight-color:transparent}
+#shoot.wait{opacity:.55}
 #stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border:3px solid rgba(244,239,227,.5);border-radius:50%;display:none;pointer-events:none}
 #knob{position:absolute;left:35px;top:35px;width:44px;height:44px;border-radius:50%;background:rgba(244,239,227,.7)}
 #hint{position:fixed;left:16px;bottom:max(20px,env(safe-area-inset-bottom));font-size:13px;opacity:.75;pointer-events:none;display:none;max-width:45vw}
@@ -90,8 +91,8 @@ td.n{text-align:right;white-space:nowrap}
     </div>
   </div>
 </div>
-<div id="hint">Drag here to swim. Tap a fish to fire.</div>
-<button id="dash">Dash</button>
+<div id="hint">Drag here to swim. Tap a fish or press Shoot.</div>
+<button id="shoot">Shoot</button>
 <div id="stick"><div id="knob"></div></div>
 <div id="toast"></div>
 <div id="boatMark"><span id="boatArrow">➤</span><span id="boatDist">Boat</span></div>
@@ -692,6 +693,12 @@ ringGeo.setIndex([...ringGeo.index.array].filter((_, i) => Math.floor(i / 6) % 4
 const ring = new THREE.Mesh(ringGeo, ringMat); scene.add(ring);
 const harpoonRange = () => UP.harpoon.range[save.harpoon];
 let ringFlash = 0;
+// four corner brackets around the fish the Shoot button will fire at
+const reticle = new THREE.Group(), reticleMat = new THREE.MeshBasicMaterial({ color: 0xf2b84b, fog: false });
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const [w, h] of [[0.3, 0.08], [0.08, 0.3]]) {
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), reticleMat); b.position.set(sx * (0.5 - w / 2), sy * (0.5 - h / 2), 0); reticle.add(b);
+}
+reticle.visible = false; scene.add(reticle);
 // red dashed line showing the wetsuit's depth limit, shown when Temel gets near it
 const limitLine = new THREE.Group();
 for (let i = -20; i <= 20; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xff6b57, fog: false })); d.position.x = i * 1.2; limitLine.add(d); }
@@ -805,7 +812,7 @@ function spawnJelly(far) {
 }
 
 // ---------- Game state ----------
-const D = { x: 0, y: -0.4, vx: 0, vy: 0, face: 1, air: 90, haul: [], started: false, dashCd: 0, sting: 0, maxDepth: 0, time: 0 };
+const D = { x: 0, y: -0.4, vx: 0, vy: 0, face: 1, air: 90, haul: [], started: false, sting: 0, maxDepth: 0, time: 0 };
 const H = { on: false, back: false, x: 0, y: 0, dx: 0, dy: 0, dist: 0, reload: 0 };
 let state = 'harbour', edgeWarn = 0, lastEdge = 0, pressureWarned = 0;
 const input = { x: 0, y: 0 }, keys = {};
@@ -824,13 +831,13 @@ function resetWorld() {
 let nextSite = site;
 function setNextSite(seed) { nextSite = planSite(seed); save.site = seed; persist(); }
 function startDive() {
-  Object.assign(D, { x: -1.9, y: -0.6, vx: 0, vy: 0, face: 1, air: tankMax(), haul: [], started: false, dashCd: 0, sting: 0, maxDepth: 0, time: 0 });
+  Object.assign(D, { x: -1.9, y: -0.6, vx: 0, vy: 0, face: 1, air: tankMax(), haul: [], started: false, sting: 0, maxDepth: 0, time: 0 });
   H.on = false; spear.visible = line.visible = false;
   const L = UP.lamp; lamp.distance = L.range[save.lamp]; lamp.angle = L.ang[save.lamp]; buildBeam(L.range[save.lamp], L.ang[save.lamp]);
   buildSite(nextSite); resetWorld();
   state = 'dive';
   $('harbour').style.display = 'none';
-  for (const id of ['hud', 'dash', 'hint']) $(id).style.display = id === 'hud' ? 'block' : 'block';
+  for (const id of ['hud', 'shoot', 'hint']) $(id).style.display = id === 'hud' ? 'block' : 'block';
   $('hint').style.display = matchMedia('(pointer:coarse)').matches ? 'block' : 'none';
   setTimeout(() => { $('hint').style.display = 'none'; }, 6000);
   measureHud();
@@ -838,7 +845,7 @@ function startDive() {
 }
 function endDive(blackout) {
   state = 'harbour';
-  for (const id of ['hud', 'dash', 'hint', 'stick', 'boatMark']) $(id).style.display = 'none';
+  for (const id of ['hud', 'shoot', 'hint', 'stick', 'boatMark']) $(id).style.display = 'none';
   $('toast').style.opacity = 0; $('vig').style.opacity = 0; edgeWarn = lastEdge = 0; $('edgeL').style.opacity = $('edgeR').style.opacity = 0;
   let kept = D.haul;
   if (blackout) {
@@ -875,7 +882,7 @@ function showHarbour(res) {
   if (!res) {
     html = `<h1>Pixel Fishing</h1><p class="sub">Prototype · Temel dives off a Black Sea village</p>
       <details ${save.dives ? '' : 'open'}><summary>How to play</summary><ul class="how"><li>Drag on the lower left of the screen to swim (WASD or arrows on a keyboard).</li>
-      <li>Tap a fish to fire your harpoon (click on desktop). Space or the Dash button gives a burst of speed.</li>
+      <li>Press Shoot (or Space) to fire at the marked fish. You can also tap or click a fish to aim yourself.</li>
       <li>Every kg you carry slows you down and burns more air. Over 80% of your bag you start to sink.</li>
       <li>Every dive goes to a new site. The harbour menu tells you what is down there, and Change picks a different one.</li>
       <li>Your wetsuit sets how deep you can go. Upgrade it to reach deeper, richer water.</li>
@@ -948,10 +955,11 @@ addEventListener('pointermove', e => {
 });
 const endStick = e => { if (e.pointerId !== stick.id) return; stick.id = null; input.x = input.y = 0; $('stick').style.display = 'none'; $('knob').style.transform = ''; };
 addEventListener('pointerup', endStick); addEventListener('pointercancel', endStick);
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') { dash(); e.preventDefault(); } if (e.code === 'KeyB' || e.code === 'Tab') { e.preventDefault(); state === 'dive' ? showBag() : null; } });
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') { if (!e.repeat) shoot(); if (state === 'dive') e.preventDefault(); } if (e.code === 'KeyB' || e.code === 'Tab') { e.preventDefault(); state === 'dive' ? showBag() : null; } });
 addEventListener('keyup', e => { keys[e.code] = false; });
-$('dash').addEventListener('pointerdown', e => { e.stopPropagation(); dash(); });
+$('shoot').addEventListener('pointerdown', e => { e.stopPropagation(); shoot(); });
 
+const SPEAR_SPEED = 26;
 function fire(tx, ty) {
   if (H.on || H.reload > 0) return;
   let dx = tx - D.x, dy = ty - D.y; const m = Math.hypot(dx, dy);
@@ -960,11 +968,39 @@ function fire(tx, ty) {
   Object.assign(H, { on: true, back: false, x: D.x + dx * 0.6, y: D.y + dy * 0.6, dx, dy, dist: 0 });
   spear.visible = line.visible = true; ringFlash = 1;
 }
-function dash() {
-  if (state !== 'dive' || D.dashCd > 0) return;
-  const m = Math.hypot(input.x, input.y) || 1, dx = input.x ? input.x / m : D.face, dy = input.y / m;
-  const mul = loadTier().speed;
-  D.vx += dx * 9 * mul; D.vy += dy * 9 * mul; D.air -= 2; D.dashCd = 1.2; burst(D.x - dx * 0.8, D.y - dy * 0.8, 10, 0.35);
+// Which way Temel is heading: the stick or keys, or the side he faces when he drifts
+function heading() {
+  let x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || input.x, y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) || input.y;
+  const m = Math.hypot(x, y);
+  return m > 0.1 ? { x: x / m, y: y / m } : { x: D.face, y: 0 };
+}
+// The fish the Shoot button will fire at: near, preferably ahead, in range and on screen, not hidden by darkness or the sea floor
+let target = null;
+const aimPt = new THREE.Vector3();
+function leadPoint(f) { // aim where the fish will be when the spear gets there
+  const s = Math.hypot(f.x - D.x, f.y - D.y) / SPEAR_SPEED;
+  return { x: f.x + f.vx * s, y: f.y + f.vy * s };
+}
+function clearShot(p) {
+  const dist = Math.hypot(p.x - D.x, p.y - D.y);
+  for (let s = 0.6; s < dist - 0.4; s += 0.5) if (D.y + (p.y - D.y) * s / dist < seabedY(D.x + (p.x - D.x) * s / dist)) return false;
+  return true;
+}
+function pickTarget() {
+  const h = heading(); let best = null, bestScore = Infinity;
+  for (const f of fishes) {
+    const p = leadPoint(f), dx = p.x - D.x, dy = p.y - D.y, dist = Math.hypot(dx, dy);
+    if (dist > harpoonRange() || !f.seen) continue;
+    aimPt.set(f.x, f.y, 0).project(camera); if (Math.abs(aimPt.x) > 1 || Math.abs(aimPt.y) > 1) continue;
+    const score = dist * (1.6 - 0.6 * (dx * h.x + dy * h.y) / (dist || 1)) * (f === target ? 0.8 : 1); // stick to the marked fish unless another is clearly better
+    if (score < bestScore && clearShot(p)) { best = f; bestScore = score; }
+  }
+  return best;
+}
+function shoot() {
+  if (state !== 'dive') return;
+  const h = heading(), p = target ? leadPoint(target) : { x: D.x + h.x * 5, y: D.y + h.y * 5 };
+  fire(p.x, p.y);
 }
 function loadTier() {
   const l = kg() / bagLimit();
@@ -999,7 +1035,7 @@ function update(dt, t) {
   pressureWarned = Math.max(0, pressureWarned - dt);
   if (D.y > -0.35) { D.y = -0.35; D.vy = Math.min(0, D.vy); }
   if (Math.abs(ix) > 0.1 && !H.on) D.face = ix < 0 ? -1 : 1;
-  D.dashCd = Math.max(0, D.dashCd - dt); D.sting = Math.max(0, D.sting - dt); H.reload = Math.max(0, H.reload - dt);
+  D.sting = Math.max(0, D.sting - dt); H.reload = Math.max(0, H.reload - dt);
   const depth = -D.y; D.maxDepth = Math.max(D.maxDepth, depth);
   if (depth > 2.5) D.started = true;
   if (depth < 0.8) D.air = Math.min(tankMax(), D.air + 25 * dt);
@@ -1010,7 +1046,7 @@ function update(dt, t) {
   // harpoon
   if (H.on) {
     if (!H.back) {
-      const s = 26 * dt; H.x += H.dx * s; H.y += H.dy * s; H.dist += s;
+      const s = SPEAR_SPEED * dt; H.x += H.dx * s; H.y += H.dy * s; H.dist += s;
       for (const f of fishes) {
         if (Math.hypot(f.x - H.x, f.y - H.y) < f.t.len * f.size * 0.55 + 0.3) { hitFish(f); H.back = true; break; }
       }
@@ -1138,6 +1174,10 @@ function visuals(dt, t) {
   ringFlash = Math.max(0, ringFlash - dt * 1.5);
   ringMat.opacity = inDive ? 0.2 + ringFlash * 0.4 : 0;
   limitLine.position.set(fx, -suitDepth(), 0.1); limitLine.visible = inDive && -fy > suitDepth() - 12;
+  target = state === 'dive' ? pickTarget() : null;
+  reticle.visible = !!target && !H.on;
+  if (target) { reticle.position.set(target.x, target.y, 0.6); reticle.scale.setScalar(target.t.len * target.size + 0.5); }
+  $('shoot').classList.toggle('wait', H.on || H.reload > 0);
   if (inDive) hud();
 }
 // Fish inside the lamp cone glow, so the lamp always reveals them even where scene lighting is near zero
@@ -1152,6 +1192,7 @@ function revealFish(fx, fy, dark) {
       if (cos > Math.cos(ang) || dist < 1.6) k = dark * (1 - dist / range) * 0.8;
     }
     m.emissive.copy(f.mesh.userData.base).multiplyScalar(k);
+    f.seen = dark < 0.7 || k > 0.02 || f.shiny;
     if (f.shiny) { const g = 0.45 + Math.sin(performance.now() / 180 + f.wob) * 0.25; m.emissive.r += GOLD.r * g; m.emissive.g += GOLD.g * g; m.emissive.b += GOLD.b * g; }
   }
 }

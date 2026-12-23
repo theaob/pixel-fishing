@@ -14,7 +14,7 @@ Built with three.js, targeting Android (packaged later with Capacitor).
 - A new generated dive site for every dive: six sea floor shapes, different plants, landmarks and fish. The harbour menu describes the next site; add `?map=123` to the address to open one particular map
 - Sell on the boat, upgrade bag, tank and lamp (saved in localStorage)
 
-Run it by opening the file through any static server, for example `npx serve prototype`. Controls: drag on the lower left to swim and tap to fire on touch screens; WASD, click and Space on a keyboard.
+Run it by opening the file through any static server, for example `npx serve prototype`. Controls: drag on the lower left to swim, press Shoot to fire at the marked fish or tap to aim yourself; on a keyboard, WASD to swim, Space to shoot and click to aim.
 
 Design doc: https://claude.ai/artifact/61hzJAUPfXakne94cnSCh6
 
