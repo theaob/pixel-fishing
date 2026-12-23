@@ -17,7 +17,7 @@ Built with three.js, targeting Android (packaged later with Capacitor).
 - Story mode, chapter 1 ("Dedemin Sandığı", grandfather's chest): two dives with goals on a fixed map, joined by short scenes on the boat. The scenes, goals and lines are the `STORY` list in `prototype/index.html`
 - Sell on the boat, upgrade bag, tank and lamp (saved in localStorage)
 
-Run it by opening the file through any static server, for example `npx serve prototype`. Controls: drag on the lower left to swim and tap to fire on touch screens; WASD, click and Space on a keyboard.
+Run it by opening the file through any static server, for example `npx serve prototype`. Controls: drag on the lower left to swim, press Ateş (Shoot) to fire at the marked fish or tap to aim yourself; on a keyboard, WASD to swim, Space to shoot and click to aim.
 
 Design doc: https://claude.ai/artifact/61hzJAUPfXakne94cnSCh6
 
