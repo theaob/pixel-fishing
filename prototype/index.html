@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Pixel Fishing prototype</title>
-<meta name="claude:search" content="A playable prototype of a 2.5D pixel-art diving game set off a Black Sea village. Swim down, harpoon fish such as anchovy, bluefish and turbot, and get back to the boat before your air runs out, while every catch adds weight that slows you down. Sell the haul and upgrade your bag, tank and lamp between dives. Works with touch or keyboard.">
+<title>Pixel Fishing prototipi</title>
+<meta name="claude:search" content="Karadeniz'de bir köyün açıklarında geçen 2.5D piksel dalış oyununun oynanabilir prototipi. Dal, hamsi, lüfer ve kalkan gibi balıkları zıpkınla, havan bitmeden tekneye dön. Her av yükünü artırır ve seni yavaşlatır. Avını sat; çantanı, tüpünü ve fenerini geliştir. Dokunmatik ekranla ya da klavyeyle oynanır.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -95,27 +95,27 @@ td.n{text-align:right;white-space:nowrap}
 <div id="hud">
   <div class="row">
     <div class="bars">
-      <div><div class="lab"><span>Air</span><span id="airTxt">90 s</span></div><div class="bar" id="airBar"><i></i></div></div>
-      <div><div class="lab"><span>Load</span><span id="kgTxt">0 / 10 kg</span></div><div class="bar w" id="kgBar"><i></i><b style="left:50%"></b><b style="left:80%"></b></div></div>
+      <div><div class="lab"><span>Hava</span><span id="airTxt">90 sn</span></div><div class="bar" id="airBar"><i></i></div></div>
+      <div><div class="lab"><span>Yük</span><span id="kgTxt">0 / 10 kg</span></div><div class="bar w" id="kgBar"><i></i><b style="left:50%"></b><b style="left:80%"></b></div></div>
     </div>
     <div class="stats">
       <span class="big" id="depthTxt">0 m</span>
-      <span>Haul <span class="coins" id="haulTxt">0</span></span>
-      <button id="bagBtn" class="ghost">Bag</button>
+      <span>Av <span class="coins" id="haulTxt">0</span></span>
+      <button id="bagBtn" class="ghost">Çanta</button>
     </div>
   </div>
   <div id="goal"></div>
 </div>
-<div id="hint">Drag here to swim. Tap a fish to fire.</div>
-<button id="dash">Dash</button>
+<div id="hint">Yüzmek için burada sürükle. Zıpkın atmak için balığa dokun.</div>
+<button id="dash">Atıl</button>
 <div id="stick"><div id="knob"></div></div>
 <div id="toast"></div>
-<div id="boatMark"><span id="boatArrow">➤</span><span id="boatDist">Boat</span></div>
-<div id="questMark"><span id="questArrow">➤</span><span id="questDist">Chest</span></div>
+<div id="boatMark"><span id="boatArrow">➤</span><span id="boatDist">Tekne</span></div>
+<div id="questMark"><span id="questArrow">➤</span><span id="questDist">Sandık</span></div>
 <div class="modal" id="harbour"><div class="card" id="harbourCard"></div></div>
 <div class="modal" id="bag"><div class="card" id="bagCard"></div></div>
-<div id="talk" role="dialog" aria-label="Story"><div class="box"><div id="talkWho"></div><p id="talkSub"></p><p id="talkText" aria-live="polite"></p>
-  <div class="foot"><button class="ghost" id="talkSkip">Skip</button><button id="talkNext">Next</button></div></div></div>
+<div id="talk" role="dialog" aria-label="Hikâye"><div class="box"><div id="talkWho"></div><p id="talkSub"></p><p id="talkText" aria-live="polite"></p>
+  <div class="foot"><button class="ghost" id="talkSkip">Atla</button><button id="talkNext">Devam</button></div></div></div>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -128,19 +128,19 @@ const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t
 
 // ---------- Data ----------
 const FISH = {
-  hamsi:    { name: 'Hamsi', en: 'anchovy', kg: 0.2, val: 4, hp: 1, speed: 3.4, min: 2, max: 25, color: 0xa9c4d2, len: 0.7, count: 26 },
-  istavrit: { name: 'İstavrit', en: 'horse mackerel', kg: 0.6, val: 10, hp: 1, speed: 2.8, min: 8, max: 45, color: 0x86b0c0, len: 1.0, count: 12 },
-  lufer:    { name: 'Lüfer', en: 'bluefish', kg: 2.5, val: 40, hp: 1, speed: 4.4, min: 25, max: 70, color: 0x3f7fb0, len: 1.6, count: 7 },
-  kalkan:   { name: 'Kalkan', en: 'turbot', kg: 5, val: 110, hp: 2, speed: 1.3, min: 50, max: 200, color: 0x9a8560, len: 1.8, count: 5, bottom: true },
+  hamsi:    { name: 'Hamsi', kg: 0.2, val: 4, hp: 1, speed: 3.4, min: 2, max: 25, color: 0xa9c4d2, len: 0.7, count: 26 },
+  istavrit: { name: 'İstavrit', kg: 0.6, val: 10, hp: 1, speed: 2.8, min: 8, max: 45, color: 0x86b0c0, len: 1.0, count: 12 },
+  lufer:    { name: 'Lüfer', kg: 2.5, val: 40, hp: 1, speed: 4.4, min: 25, max: 70, color: 0x3f7fb0, len: 1.6, count: 7 },
+  kalkan:   { name: 'Kalkan', kg: 5, val: 110, hp: 2, speed: 1.3, min: 50, max: 200, color: 0x9a8560, len: 1.8, count: 5, bottom: true },
 };
 // Jellyfish can be harpooned too, but sell for less than any fish: 1-2 c each, and little per kg
-const JELLY = { name: 'Denizanası', en: 'jellyfish', kg: 0.4, val: 1.5, hp: 1, len: 1, count: 9 };
+const JELLY = { name: 'Denizanası', kg: 0.4, val: 1.5, hp: 1, len: 1, count: 9 };
 const UP = {
-  harpoon: { label: 'Harpoon', vals: ['Spring spear', 'Pneumatic gun', 'Long gun'], range: [7, 10, 13], cost: [0, 140, 450], fmt: v => v + ' · ' + UP.harpoon.range[UP.harpoon.vals.indexOf(v)] + ' m' },
-  bag:  { label: 'Carry bag', vals: [10, 15, 22, 30, 40], cost: [0, 120, 300, 700, 1500], fmt: v => v + ' kg' },
-  tank: { label: 'Air tank', vals: [90, 120, 150, 180], cost: [0, 150, 400, 900], fmt: v => v + ' s of air' },
-  suit: { label: 'Wetsuit', vals: ['Basic suit', 'Thermal suit', 'Pressure suit', 'Deep suit'], depth: [30, 55, 80, 110], cost: [0, 180, 450, 950], fmt: v => v + ' · ' + UP.suit.depth[UP.suit.vals.indexOf(v)] + ' m' },
-  lamp: { label: 'Lamp', vals: ['Torch', 'Dive lamp', 'Floodlight', 'Deep beacon'], range: [8, 12, 16, 22], ang: [0.4, 0.5, 0.62, 0.75], cost: [0, 100, 350, 800], fmt: v => v },
+  harpoon: { label: 'Zıpkın', vals: ['Yaylı zıpkın', 'Havalı zıpkın', 'Uzun zıpkın'], range: [7, 10, 13], cost: [0, 140, 450], fmt: v => v + ' · ' + UP.harpoon.range[UP.harpoon.vals.indexOf(v)] + ' m' },
+  bag:  { label: 'Çanta', vals: [10, 15, 22, 30, 40], cost: [0, 120, 300, 700, 1500], fmt: v => v + ' kg' },
+  tank: { label: 'Hava tüpü', vals: [90, 120, 150, 180], cost: [0, 150, 400, 900], fmt: v => v + ' sn hava' },
+  suit: { label: 'Dalış elbisesi', vals: ['Basit elbise', 'Termal elbise', 'Basınç elbisesi', 'Derin su elbisesi'], depth: [30, 55, 80, 110], cost: [0, 180, 450, 950], fmt: v => v + ' · ' + UP.suit.depth[UP.suit.vals.indexOf(v)] + ' m' },
+  lamp: { label: 'Fener', vals: ['El feneri', 'Dalış feneri', 'Projektör', 'Derin su projektörü'], range: [8, 12, 16, 22], ang: [0.4, 0.5, 0.62, 0.75], cost: [0, 100, 350, 800], fmt: v => v },
 };
 let save = { coins: 0, suit: 0, harpoon: 0, bag: 0, tank: 0, lamp: 0, best: 0, dives: 0, site: 0, story: 0, storyPaid: false };
 try { const s = JSON.parse(localStorage.getItem('pf-save') || 'null'); if (s) save = { ...save, ...s }; } catch (e) {}
@@ -249,11 +249,11 @@ const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
 
 // Sea floor shapes: each returns [x, depth] points from the village shore (left) to the open sea (right)
 const SITE_SHAPES = {
-  slope: { label: 'Long slope', nouns: ['Yamaç', 'Kıyı'], points: (r, deep) => {
+  slope: { label: 'Uzun yamaç', nouns: ['Yamaç', 'Kıyı'], points: (r, deep) => {
     const p = r(0.9, 1.7), top = r(6, 9);
     return Array.from({ length: 13 }, (_, i) => [-58 + i * 116 / 12, top + (deep - top) * Math.pow(i / 12, p)]);
   } },
-  terraces: { label: 'Terraces', nouns: ['Basamak', 'Set'], points: (r, deep) => {
+  terraces: { label: 'Basamaklı dip', nouns: ['Basamak', 'Set'], points: (r, deep) => {
     const n = Math.round(r(4, 5)), pts = [], w = 116 / n;
     for (let i = 0; i < n; i++) {
       const d = 9 + (deep - 9) * Math.pow(i / (n - 1), 1.15) + (i && i < n - 1 ? r(-3, 3) : 0), x = -58 + i * w;
@@ -261,19 +261,19 @@ const SITE_SHAPES = {
     }
     return pts;
   } },
-  canyon: { label: 'Canyon', nouns: ['Yarık', 'Boğaz'], points: (r, deep) => {
+  canyon: { label: 'Kanyon', nouns: ['Yarık', 'Boğaz'], points: (r, deep) => {
     const c = r(8, 20), half = r(6, 9), rim = r(18, 26), far = r(30, 42);
     return [[-58, r(6, 9)], [c - half - 27, rim], [c - half, deep - 3], [c + half, deep], [Math.min(56, c + half + 25), far], [58, far + 2]];
   } },
-  seamount: { label: 'Seamount', nouns: ['Tepe', 'Kaya'], points: (r, deep) => {
+  seamount: { label: 'Deniz dağı', nouns: ['Tepe', 'Kaya'], points: (r, deep) => {
     const c = r(17, 27), top = r(11, 18), half = r(4, 7), valley = r(48, 60);
     return [[-58, r(6, 9)], [-32, r(18, 26)], [c - half - 24, valley], [c - half - 18, valley + 2], [c - half, top], [c + half, top + r(0, 3)], [Math.min(57, c + half + 29), deep], [58, deep]].sort((a, b) => a[0] - b[0]);
   } },
-  dropoff: { label: 'Drop-off', nouns: ['Uçurum', 'Duvar'], points: (r, deep) => {
+  dropoff: { label: 'Uçurum', nouns: ['Uçurum', 'Duvar'], points: (r, deep) => {
     const e = r(-14, 6), d = r(16, 24);
     return [[-58, r(6, 9)], [e - 12, d - 3], [e, d], [e + 31, deep - 6], [58, deep]];
   } },
-  broken: { label: 'Broken ground', nouns: ['Taşlık', 'Kayalık'], points: (r, deep) => {
+  broken: { label: 'Engebeli dip', nouns: ['Taşlık', 'Kayalık'], points: (r, deep) => {
     const pts = [[-58, r(6, 9)]]; let side = r(0, 1) < 0.5 ? -1 : 1;
     for (let x = -48; x < 40; x += r(8, 13)) { const u = (x + 58) / 98; pts.push([x, Math.max(7, 9 + (deep - 14) * Math.pow(u, 1.2) + side * r(4, 11) * Math.min(1, u * 3))]); side = -side; }
     return [...pts, [42, deep], [54, deep - r(0, 8)], [58, deep - 6]];
@@ -281,17 +281,17 @@ const SITE_SHAPES = {
 };
 // What grows and lies on the floor: multipliers on the usual amount of each thing
 const COVERS = [
-  { label: 'eelgrass meadows', grass: 1.6, kelp: 0.5, algae: 0.8, mussel: 0.7, rock: 0.6 },
-  { label: 'kelp forest', grass: 0.7, kelp: 2, algae: 1, mussel: 0.8, rock: 0.8 },
-  { label: 'boulder fields', grass: 0.4, kelp: 0.7, algae: 1.3, mussel: 1.2, rock: 1.9 },
-  { label: 'mussel banks', grass: 0.7, kelp: 0.6, algae: 0.8, mussel: 2.2, rock: 0.9 },
-  { label: 'red algae gardens', grass: 0.6, kelp: 0.8, algae: 2.4, mussel: 1, rock: 1 },
+  { label: 'deniz çayırları', grass: 1.6, kelp: 0.5, algae: 0.8, mussel: 0.7, rock: 0.6 },
+  { label: 'yosun ormanı', grass: 0.7, kelp: 2, algae: 1, mussel: 0.8, rock: 0.8 },
+  { label: 'iri kayalar', grass: 0.4, kelp: 0.7, algae: 1.3, mussel: 1.2, rock: 1.9 },
+  { label: 'midye yatakları', grass: 0.7, kelp: 0.6, algae: 0.8, mussel: 2.2, rock: 0.9 },
+  { label: 'kırmızı yosun bahçeleri', grass: 0.6, kelp: 0.8, algae: 2.4, mussel: 1, rock: 1 },
 ];
 const GROUNDS = [ // sand near the shore, silt further out, growth patches, cut face
   [0xd9bd82, 0x8f8468, 0x6f8a55, 0xb0946a], [0xcfc7ae, 0x7f8a88, 0x66865c, 0x9a9684],
   [0xa79c8a, 0x5f646c, 0x5c7a58, 0x7c7672], [0xd6a878, 0x94705c, 0x7d8a4e, 0xa87a58],
 ];
-const LANDMARKS = { wreck: 'sunken boat', arch: 'stone arch', amphorae: 'old amphorae', spires: 'rock spires' };
+const LANDMARKS = { wreck: 'batık tekne', arch: 'taş kemer', amphorae: 'eski amforalar', spires: 'sivri kayalar' };
 const SITE_WORDS = ['Kara', 'Ak', 'Kızıl', 'Sivri', 'Eski', 'Uzun', 'Yeşil', 'Mavi', 'Sessiz', 'Koca', 'Yalnız', 'Puslu'];
 const newSeed = () => 1 + Math.floor(Math.random() * 99999);
 
@@ -855,8 +855,9 @@ let state = 'harbour', diving = false, edgeWarn = 0, lastEdge = 0, pressureWarne
 const input = { x: 0, y: 0 }, keys = {};
 const kg = () => D.haul.reduce((s, f) => s + f.kg, 0);
 const SHINY_CHANCE = 0.05, SHINY_MULT = 3, GOLD = new THREE.Color(0xffc93c);
-const fishName = f => (f.shiny ? 'Shiny ' : '') + f.t.name;
-const fmtKg = v => (v < 1 ? v.toFixed(2) : v.toFixed(1)) + ' kg';
+const fishName = f => (f.shiny ? 'Parlak ' : '') + f.t.name;
+const num = (v, digits = 1) => v.toFixed(digits).replace('.', ','); // Turkish decimal comma
+const fmtKg = v => num(v, v < 1 ? 2 : 1) + ' kg';
 const caught = list => list.filter(f => !f.quest); // story items are carried in the bag but never sold
 const haulVal = list => list.reduce((s, f) => s + f.val, 0);
 
@@ -873,48 +874,48 @@ function setNextSite(seed) { nextSite = planSite(seed); save.site = seed; persis
 // One chapter for now. save.story is the scene Temel is up to: scenes 0 and 1 each lead to a dive with a goal, 2 is the ending, 3 means finished.
 // Lines: who speaks, text, and optionally the camera shot or something to do when the line appears. No speaker: a hint. title: a full-screen card.
 // once: left out of replays, because the reward is only paid the first time.
-const CHAPTER = { name: "Grandfather's chest", map: 23252, reward: 120 }; // a map with a sunken boat inside the basic suit's depth
-const CHEST = { name: "Grandfather's chest", en: 'story item', kg: 8 };
+const CHAPTER = { name: 'Dedemin Sandığı', map: 23252, reward: 120 }; // a map with a sunken boat inside the basic suit's depth
+const CHEST = { name: 'Dedemin sandığı', note: 'görev eşyası', kg: 8 };
 const touchUi = matchMedia('(pointer:coarse)').matches;
 const hamsiIn = list => list.filter(f => f.key === 'hamsi').length;
 const chestIn = list => list.some(f => f.quest);
 const STORY = [
   {
-    brief: 'Catch 3 hamsi for the first customer', done: haul => hamsiIn(haul) >= 3, goal: () => hamsiIn(D.haul) >= 3 ? 'Take the hamsi to the boat' : `Hamsi ${hamsiIn(D.haul)} / 3`,
+    brief: 'İlk müşteri için 3 hamsi yakala', done: haul => hamsiIn(haul) >= 3, goal: () => hamsiIn(D.haul) >= 3 ? 'Hamsileri tekneye götür' : `Hamsi ${hamsiIn(D.haul)} / 3`,
     lines: [
-      { title: CHAPTER.name, text: 'Chapter 1' },
-      { who: 'Nene', shot: 'both', text: 'Temel! Get that nose out of the water and listen to me.' },
-      { who: 'Temel', text: 'It floats, Nene. That is how I know which way is up.' },
-      { who: 'Nene', text: "Your grandfather's fish stall has been shut for three winters. This morning a customer knocked anyway." },
-      { who: 'Temel', text: 'A customer! What did they want?' },
-      { who: 'Nene', text: 'Three hamsi. A small fish for a small start. Bring them and the stall is open again.' },
-      { who: 'Temel', text: 'Only three? They will hear my name and jump into the bag.' },
-      { shot: 'both', text: touchUi ? 'Drag on the lower left to swim. Tap a fish to fire the harpoon. Hamsi are small and swim near the surface.' : 'Swim with WASD or the arrow keys. Click a fish to fire the harpoon. Hamsi are small and swim near the surface.' },
+      { title: CHAPTER.name, text: '1. Bölüm' },
+      { who: 'Nene', shot: 'both', text: 'Temel! Çıkar şu burnunu sudan da beni dinle.' },
+      { who: 'Temel', text: 'Burnum batmıyor ki Nene. Hangi taraf yukarı, ondan anlıyorum.' },
+      { who: 'Nene', text: 'Dedenin balık tezgâhı üç kıştır kapalı. Ama bu sabah bir müşteri gelip kepenge vurdu.' },
+      { who: 'Temel', text: 'Müşteri mi! Ne istedi?' },
+      { who: 'Nene', text: 'Üç hamsi. Küçük başlangıca küçük balık. Getir onları, tezgâh yeniden açılsın.' },
+      { who: 'Temel', text: 'Üç tanecik mi? Adımı duyan hamsi çantaya kendi atlar!' },
+      { shot: 'both', text: touchUi ? 'Yüzmek için ekranın sol altında parmağını sürükle. Zıpkın atmak için balığa dokun. Hamsi küçüktür, yüzeye yakın yüzer.' : 'WASD ya da ok tuşlarıyla yüz. Zıpkın atmak için balığa tıkla. Hamsi küçüktür, yüzeye yakın yüzer.' },
     ],
   },
   {
-    brief: "Bring up grandfather's chest from his sunken boat", done: chestIn, goal: () => chestIn(D.haul) ? 'Take the chest to the boat' : 'Find the chest by the sunken boat',
+    brief: 'Dedenin sandığını batık teknesinden çıkar', done: chestIn, goal: () => chestIn(D.haul) ? 'Sandığı tekneye götür' : 'Batık teknenin yanındaki sandığı bul',
     lines: [
-      { who: 'Nene', shot: 'both', text: 'Sold before you were dry. Not bad.' },
-      { who: 'Temel', text: 'Not bad? I was magnificent.' },
-      { who: 'Nene', text: "Then be magnificent a little deeper. Your grandfather's first boat lies on the bottom, over towards the shore. His sea chest went down with it." },
-      { who: 'Temel', text: 'You never told me that!' },
-      { who: 'Nene', text: 'You never opened the stall before. Go and bring me that chest.' },
-      { shot: 'both', text: `The chest weighs ${CHEST.kg} kg and your bag holds {bag} kg, so leave room for it. The blue arrow points the way.` },
+      { who: 'Nene', shot: 'both', text: 'Sen daha kurumadan satıldı. Fena değil.' },
+      { who: 'Temel', text: 'Fena değil mi? Muhteşemdim!' },
+      { who: 'Nene', text: 'O zaman biraz daha derinde muhteşem ol. Dedenin ilk teknesi dipte yatıyor, kıyı tarafında. Sandığı da onunla battı.' },
+      { who: 'Temel', text: 'Bunu bana hiç söylemedin!' },
+      { who: 'Nene', text: 'Sen de tezgâhı hiç açmamıştın. Hadi, git getir o sandığı.' },
+      { shot: 'both', text: `Sandık ${CHEST.kg} kg, çantan en fazla {bag} kg taşır. Sandığa yer bırak. Mavi ok yolu gösterir.` },
     ],
   },
   {
     lines: [
-      { who: 'Nene', shot: 'both', text: 'There it is. He painted that lid himself, crooked as his singing.' },
-      { who: 'Temel', shot: 'chest', text: 'His logbook is still inside! "The big ones gather at fifty metres, just past the..."', do: () => { chestOpen = 1; } },
-      { who: 'Temel', shot: 'chest', text: 'The next page is torn out. Somebody got here before me, Nene. And they left a spear behind.' },
-      { who: 'Nene', text: 'Show me. ... Red cord.' },
-      { who: 'Temel', text: 'You know whose it is?' },
-      { who: 'Nene', text: 'Only one diver ties red cord on his spears. I had hoped he was done with this coast.' },
-      { who: 'Temel', text: 'Who, Nene?' },
-      { who: 'Nene', text: 'First a better suit. Fifty metres would fold you up in that one. Here, this was in the stall\'s tin box.' },
-      { once: true, shot: 'both', text: `Nene gives Temel ${CHAPTER.reward} c.` },
-      { title: 'To be continued', text: 'End of chapter 1' },
+      { who: 'Nene', shot: 'both', text: 'İşte bu. Kapağını kendi boyamıştı, türküleri gibi yamuk yumuk.' },
+      { who: 'Temel', shot: 'chest', text: 'Seyir defteri hâlâ içinde! "Büyük balıklar elli metrede toplanır, tam da şu..."', do: () => { chestOpen = 1; } },
+      { who: 'Temel', shot: 'chest', text: 'Sonraki sayfa yırtılmış. Buraya benden önce biri gelmiş Nene. Giderken bir de zıpkın bırakmış.' },
+      { who: 'Nene', text: 'Göster bakayım. ... Kırmızı ip.' },
+      { who: 'Temel', text: 'Kimin olduğunu biliyor musun?' },
+      { who: 'Nene', text: 'Zıpkınına kırmızı ip bağlayan tek bir dalgıç var. Bu kıyılardan elini eteğini çekti sanıyordum.' },
+      { who: 'Temel', text: 'Kim o, Nene?' },
+      { who: 'Nene', text: 'Önce sana daha iyi bir elbise lazım. Elli metre seni bununla ikiye katlar. Al, bu tezgâhın teneke kutusundaydı.' },
+      { once: true, shot: 'both', text: `Nene, Temel'e ${CHAPTER.reward} altın verdi.` },
+      { title: 'Devamı gelecek', text: '1. bölümün sonu' },
     ],
   },
 ];
@@ -937,7 +938,7 @@ function leaveStory() { state = 'harbour'; story = null; nene.visible = false; c
 const chestHome = () => { const w = storySite.marks.find(m => m.kind === 'wreck'); chestAt.x = w.x + 2; chestAt.y = seabedY(chestAt.x) + 0.1; chestAt.armed = true; };
 function dropChest() { // released from the bag: it lands on the floor here, or by the wreck again if this is too deep to reach
   chestSpot = 'sea'; chestAt.x = D.x; chestAt.y = seabedY(D.x) + 0.1; chestAt.armed = false;
-  if (-chestAt.y > suitDepth() - 1) { chestHome(); toast('The chest slid back to the sunken boat'); }
+  if (-chestAt.y > suitDepth() - 1) { chestHome(); toast('Sandık batık teknenin yanına kaydı'); }
 }
 function updateChest() {
   if (chestSpot !== 'sea') return;
@@ -945,13 +946,13 @@ function updateChest() {
   if (d > 2.2) chestAt.armed = true;
   if (d > 1.3 || !chestAt.armed) return;
   chestAt.armed = false; // ask again only after he swims away and comes back
-  if (kg() + CHEST.kg > bagLimit() + 1e-6) { toast(`The chest weighs ${CHEST.kg} kg. Open the bag and release some fish`); return; }
+  if (kg() + CHEST.kg > bagLimit() + 1e-6) { toast(`Sandık ${CHEST.kg} kg. Çantayı aç, birkaç balık bırak`); return; }
   D.haul.push({ key: 'chest', t: CHEST, kg: CHEST.kg, val: 0, shiny: false, quest: true });
   chestSpot = 'bag'; burst(D.x, D.y, 16, 0.6);
   talk([
-    { who: 'Temel', text: "Grandfather's chest! Heavy as a wet donkey." },
-    { who: 'Temel', text: 'Wait. There is a spear stuck in it, with a red cord. That is not one of mine.' },
-    { text: 'A heavy load slows Temel down, uses more air and makes him sink. Head for the boat.' },
+    { who: 'Temel', text: 'Dedemin sandığı! Islak eşek gibi ağır.' },
+    { who: 'Temel', text: 'Dur hele. Üstüne bir zıpkın saplanmış, kırmızı ipli. Bu benim değil.' },
+    { text: "Ağır yük Temel'i yavaşlatır, daha çok hava harcatır ve dibe çeker. Tekneye dön." },
   ], () => { state = 'dive'; });
 }
 const talking = { lines: [], i: 0, shown: 0, at: 0, then: null, shot: 'both' };
@@ -1004,7 +1005,7 @@ function startDive() {
   $('hint').style.display = matchMedia('(pointer:coarse)').matches ? 'block' : 'none';
   setTimeout(() => { $('hint').style.display = 'none'; }, 6000);
   measureHud();
-  toast(story ? story.brief : `${site.name}. Bring the fish back to the boat rope`);
+  toast(story ? story.brief : `${site.name}. Balıkları teknenin ipine getir`);
 }
 function endDive(blackout) {
   state = 'harbour'; diving = false;
@@ -1028,13 +1029,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 function shopHtml() {
   return Object.entries(UP).map(([k, u]) => {
     const lv = save[k], max = lv >= u.vals.length - 1, cost = max ? 0 : u.cost[lv + 1];
-    return `<div class="up"><div><b>${u.label}</b><span class="pips" aria-label="Level ${lv + 1} of ${u.vals.length}">${u.vals.map((_, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span><small>${esc(u.fmt(u.vals[lv]))}${max ? ' · maxed' : ' → ' + esc(u.fmt(u.vals[lv + 1]))}</small></div>
-      <button data-up="${k}" ${max || save.coins < cost ? 'disabled' : ''}>${max ? 'Max' : cost + ' c'}</button></div>`;
+    return `<div class="up"><div><b>${u.label}</b><span class="pips" aria-label="Seviye ${lv + 1} / ${u.vals.length}">${u.vals.map((_, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span><small>${esc(u.fmt(u.vals[lv]))}${max ? ' · son seviye' : ' → ' + esc(u.fmt(u.vals[lv + 1]))}</small></div>
+      <button data-up="${k}" ${max || save.coins < cost ? 'disabled' : ''}>${max ? 'Maks.' : cost + ' altın'}</button></div>`;
   }).join('');
 }
 function siteHtml(s) {
   const seen = s.marks.map(m => LANDMARKS[m.kind]).join(', ');
-  return `<div><b>${esc(s.name)}</b> <span class="sub">Map ${s.seed}</span><small>${s.label} down to ${s.depth} m, ${s.cover.label}</small><small>Plenty of ${esc(FISH[s.plenty].name)}${seen ? ' · ' + seen : ''}</small></div><button class="ghost" id="reroll">Change</button>`;
+  return `<div><b>${esc(s.name)}</b> <span class="sub">Harita ${s.seed}</span><small>${s.label}, en derin ${s.depth} m, ${s.cover.label}</small><small>${esc(FISH[s.plenty].name)} bol${seen ? ' · ' + seen : ''}</small></div><button class="ghost" id="reroll">Değiştir</button>`;
 }
 function showSite() {
   $('site').innerHTML = siteHtml(nextSite);
@@ -1042,37 +1043,37 @@ function showSite() {
 }
 const storyHtml = () => {
   const i = storyStep(), over = i >= STORY.length;
-  return `<div class="up" style="margin-bottom:10px"><div><b>Story: ${esc(CHAPTER.name)}</b><small>${over ? 'Chapter 1 finished. More to come' : i ? 'Chapter 1, continue where you left off' : 'Chapter 1, two short dives'}</small></div><button id="story">${over ? 'Replay' : i ? 'Continue' : 'Play'}</button></div>`;
+  return `<div class="up" style="margin-bottom:10px"><div><b>Hikâye: ${esc(CHAPTER.name)}</b><small>${over ? '1. bölüm bitti. Devamı gelecek' : i ? '1. bölüm, kaldığın yerden devam et' : '1. bölüm, iki kısa dalış'}</small></div><button id="story">${over ? 'Tekrar' : i ? 'Devam' : 'Oyna'}</button></div>`;
 };
 function showHarbour(res) {
   const card = $('harbourCard');
   let html;
   if (!res) {
-    html = `<h1>Pixel Fishing</h1><p class="sub">Prototype · Temel dives off a Black Sea village</p>
+    html = `<h1>Pixel Fishing</h1><p class="sub">Prototip · Temel, Karadeniz açıklarında dalıyor</p>
       ${story ? '' : storyHtml()}
-      <details ${save.dives ? '' : 'open'}><summary>How to play</summary><ul class="how"><li>Drag on the lower left of the screen to swim (WASD or arrows on a keyboard).</li>
-      <li>Tap a fish to fire your harpoon (click on desktop). Space or the Dash button gives a burst of speed.</li>
-      <li>Jellyfish sting if you touch them. You can harpoon them from a distance, but they sell for very little.</li>
-      <li>Every kg you carry slows you down and burns more air. Over 80% of your bag you start to sink.</li>
-      <li>Every dive goes to a new site. The harbour menu tells you what is down there, and Change picks a different one.</li>
-      <li>Your wetsuit sets how deep you can go. Upgrade it to reach deeper, richer water.</li>
-      <li>Get back to the boat's rope to bank the haul. Black out and you keep only half of it.</li></ul></details>`;
+      <details ${save.dives ? '' : 'open'}><summary>Nasıl oynanır</summary><ul class="how"><li>Yüzmek için ekranın sol altında parmağını sürükle (klavyede WASD ya da ok tuşları).</li>
+      <li>Zıpkın atmak için balığa dokun (bilgisayarda tıkla). Boşluk tuşu ya da Atıl düğmesi kısa süreliğine hızlandırır.</li>
+      <li>Denizanasına değersen yakar. Uzaktan zıpkınlayabilirsin ama çok az para eder.</li>
+      <li>Taşıdığın her kilo seni yavaşlatır ve daha çok hava harcatır. Çantanın %80'i dolunca batmaya başlarsın.</li>
+      <li>Her dalış yeni bir noktaya yapılır. Liman menüsü aşağıda ne olduğunu söyler, Değiştir düğmesi başka bir nokta seçer.</li>
+      <li>Ne kadar derine inebileceğini dalış elbisen belirler. Daha derin, daha bereketli sulara inmek için onu geliştir.</li>
+      <li>Avını kurtarmak için teknenin ipine dön. Bayılırsan avın yalnızca yarısı sende kalır.</li></ul></details>`;
   } else {
     const groups = {};
     for (const f of res.kept) { const gk = f.key + (f.shiny ? '*' : ''); const g = groups[gk] || (groups[gk] = { n: 0, kg: 0, val: 0, t: f.t, shiny: f.shiny }); g.n++; g.kg += f.kg; g.val += f.val; }
-    const rows = Object.values(groups).map(g => `<tr><td>${g.n} × ${g.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(g))} <span class="sub">(${esc(g.t.en)})</span></td><td class="n">${g.kg.toFixed(1)} kg</td><td class="n coins">${g.val} c</td></tr>`).join('');
+    const rows = Object.values(groups).map(g => `<tr><td>${g.n} × ${g.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(g))}</td><td class="n">${num(g.kg)} kg</td><td class="n coins">${g.val} altın</td></tr>`).join('');
     const total = haulVal(res.kept);
-    html = `<h2>${res.blackout ? 'Temel blacked out' : 'Temel is back on the boat'}</h2>
-      <p class="sub">${res.blackout ? `The crew pulled Temel up. ${res.lost} of the catch slipped away, you kept half the haul by value.` : `Max depth ${Math.round(D.maxDepth)} m · ${Math.round(D.time)} s underwater`}</p>
-      ${rows ? `<table>${rows}<tr><td><b>Total</b></td><td></td><td class="n coins">${total} c</td></tr></table>` : '<p>Nothing caught this time.</p>'}`;
-    if (total > 0) { save.coins += total; persist(); html += `<p>Sold at the harbour for <span class="coins">${total} c</span>.</p>`; }
+    html = `<h2>${res.blackout ? 'Temel bayıldı' : 'Temel tekneye döndü'}</h2>
+      <p class="sub">${res.blackout ? `Temel'i yukarı çektiler. ${res.lost} av elden kaçtı, avın değerinin yarısı sende kaldı.` : `En derin ${Math.round(D.maxDepth)} m · su altında ${Math.round(D.time)} sn`}</p>
+      ${rows ? `<table>${rows}<tr><td><b>Toplam</b></td><td></td><td class="n coins">${total} altın</td></tr></table>` : '<p>Bu sefer bir şey yakalanmadı.</p>'}`;
+    if (total > 0) { save.coins += total; persist(); html += `<p>Limanda satıldı: <span class="coins">${total} altın</span></p>`; }
   }
   const won = !!story && storyStep() > STORY.indexOf(story); // this scene's goal is met, the next scene is waiting
-  const next = !story ? '<h2 style="margin-top:14px">Next dive site</h2><div class="up" id="site"></div>'
-    : `<h2 style="margin-top:14px">Story goal</h2><p>${won ? 'Done' : 'Not yet'}: ${esc(story.brief)}.</p>`;
-  card.innerHTML = html + `${next}<h2 style="margin-top:14px">Gear <span class="coins" style="float:right">${save.coins} c</span></h2>${shopHtml()}
-    <p class="sub">Best depth ${save.best} m · ${save.dives} ${save.dives === 1 ? 'dive' : 'dives'}</p>
-    <div class="actions">${story ? '<button class="ghost" id="leave">Leave story</button>' : ''}<button id="go">${story ? (won ? 'Continue story' : 'Try again') : 'Free dive'}</button></div>`;
+  const next = !story ? '<h2 style="margin-top:14px">Sıradaki dalış noktası</h2><div class="up" id="site"></div>'
+    : `<h2 style="margin-top:14px">Hikâye görevi</h2><p>${won ? 'Tamamlandı' : 'Henüz olmadı'}: ${esc(story.brief)}.</p>`;
+  card.innerHTML = html + `${next}<h2 style="margin-top:14px">Ekipman <span class="coins" style="float:right">${save.coins} altın</span></h2>${shopHtml()}
+    <p class="sub">En derin dalış ${save.best} m · ${save.dives} dalış</p>
+    <div class="actions">${story ? '<button class="ghost" id="leave">Hikâyeden çık</button>' : ''}<button id="go">${story ? (won ? 'Hikâyeye devam' : 'Tekrar dene') : 'Serbest dalış'}</button></div>`;
   if (!story) showSite();
   $('story')?.addEventListener('click', playStory); $('leave')?.addEventListener('click', leaveStory);
   $('harbour').style.display = 'flex';
@@ -1089,9 +1090,9 @@ function showBag() {
   const card = $('bagCard');
   const render = () => {
     D.haul.sort((a, b) => b.val - a.val || b.kg - a.kg); // most valuable first, heavier first on ties
-    const rows = D.haul.map((f, i) => `<tr><td>${f.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(f))} <span class="sub">(${esc(f.t.en)})</span></td><td class="n">${fmtKg(f.kg)}</td><td class="n coins">${f.val} c</td><td class="n"><button class="ghost" data-rel="${i}">Release</button></td></tr>`).join('');
-    card.innerHTML = `<h2>Bag · ${kg().toFixed(1)} / ${bagLimit()} kg</h2><p class="sub">Sorted by price, most valuable first. Release a catch to free up weight. The dive is paused.</p>
-      ${rows ? `<table>${rows}</table>` : '<p>Empty.</p>'}<div class="actions"><button id="closeBag">Back to the dive</button></div>`;
+    const rows = D.haul.map((f, i) => `<tr><td>${f.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(f))}${f.t.note ? ` <span class="sub">(${esc(f.t.note)})</span>` : ''}</td><td class="n">${fmtKg(f.kg)}</td><td class="n coins">${f.val} altın</td><td class="n"><button class="ghost" data-rel="${i}">Bırak</button></td></tr>`).join('');
+    card.innerHTML = `<h2>Çanta · ${num(kg())} / ${bagLimit()} kg</h2><p class="sub">Fiyata göre sıralı, en değerlisi üstte. Yükünü hafifletmek için avını bırakabilirsin. Dalış duraklatıldı.</p>
+      ${rows ? `<table>${rows}</table>` : '<p>Boş.</p>'}<div class="actions"><button id="closeBag">Dalışa dön</button></div>`;
     card.querySelectorAll('[data-rel]').forEach(b => b.addEventListener('click', () => { if (D.haul.splice(+b.dataset.rel, 1)[0].quest) dropChest(); render(); }));
     $('closeBag').addEventListener('click', () => { $('bag').style.display = 'none'; state = 'dive'; });
   };
@@ -1167,7 +1168,7 @@ function update(dt, t) {
   D.vx += (tvx - D.vx) * k; D.vy += (tvy - D.vy) * k;
   const x0 = D.x; D.x = clamp(D.x + D.vx * dt, -SEA_X, SEA_X);
   edgeWarn = D.x < -SEA_X + 3 ? -1 : D.x > SEA_X - 3 ? 1 : 0;
-  if (edgeWarn && !lastEdge) toast(edgeWarn < 0 ? 'The shore. The map ends here' : "Fishermen's net. The map ends here");
+  if (edgeWarn && !lastEdge) toast(edgeWarn < 0 ? 'Kıyıya geldin. Harita burada bitiyor' : 'Balıkçı ağları. Harita burada bitiyor');
   lastEdge = edgeWarn;
   D.y += D.vy * dt;
   let floor = seabedY(D.x) + 0.5;
@@ -1177,7 +1178,7 @@ function update(dt, t) {
   if (D.y < floor) { D.y = floor; D.vy = Math.max(0, D.vy); }
   // the wetsuit sets how deep Temel can go: below its rating the pressure pushes back up
   const lim = -suitDepth();
-  if (D.y < lim) { D.y = lim; D.vy = Math.max(0.5, D.vy); if (!pressureWarned) { toast(`Pressure! ${UP.suit.vals[save.suit]} is rated to ${suitDepth()} m`); pressureWarned = 1.5; } }
+  if (D.y < lim) { D.y = lim; D.vy = Math.max(0.5, D.vy); if (!pressureWarned) { toast(`Basınç! ${UP.suit.vals[save.suit]} en fazla ${suitDepth()} metreye dayanır`); pressureWarned = 1.5; } }
   pressureWarned = Math.max(0, pressureWarned - dt);
   if (D.y > -0.35) { D.y = -0.35; D.vy = Math.min(0, D.vy); }
   if (Math.abs(ix) > 0.1 && !H.on) D.face = ix < 0 ? -1 : 1;
@@ -1236,18 +1237,18 @@ function update(dt, t) {
     j.arms.forEach((a, i) => { a.rotation.z = Math.sin(t * 2.2 + j.ph + i * 0.8) * 0.25; });
     if (!D.sting && Math.hypot(j.x - D.x, j.y - D.y) < 0.9) {
       D.air -= 8; D.sting = 1.5; const dx = D.x - j.x, dy = D.y - j.y, m = Math.hypot(dx, dy) || 1;
-      D.vx = dx / m * 7; D.vy = dy / m * 7; toast('Stung! −8 s air');
+      D.vx = dx / m * 7; D.vy = dy / m * 7; toast('Denizanası yaktı! −8 sn hava');
     }
   }
 }
 function hitCatch(f) {
   f.hp--; burst(f.x, f.y, 8, 0.3);
-  if (f.hp > 0) { f.stun = 1.4; toast(`${f.t.name} is stunned, hit it again`); return; }
-  if (kg() + f.kg > bagLimit() + 1e-6) { f.hp = f.t.hp; f.stun = 0; toast('Too heavy! Open the bag to release something'); return; }
+  if (f.hp > 0) { f.stun = 1.4; toast(`${f.t.name} sersemledi, bir daha vur`); return; }
+  if (kg() + f.kg > bagLimit() + 1e-6) { f.hp = f.t.hp; f.stun = 0; toast('Çok ağır! Çantayı aç, bir şeyler bırak'); return; }
   D.haul.push({ key: f.key, t: f.t, kg: f.kg, val: f.val, shiny: f.shiny });
   const jelly = f.t === JELLY, list = jelly ? jellies : fishes;
   scene.remove(f.mesh); list.splice(list.indexOf(f), 1);
-  toast(`${f.shiny ? '★ ' : '+ '}${fishName(f)} · ${fmtKg(f.kg)} · ${f.val} c`);
+  toast(`${f.shiny ? '★ ' : '+ '}${fishName(f)} · ${fmtKg(f.kg)} · ${f.val} altın`);
   setTimeout(() => {
     if (state !== 'dive' && state !== 'bag') return;
     if (!jelly) spawnFish(f.key, true);
@@ -1374,16 +1375,16 @@ function marker(id, show, x, y, label, restAngle) {
   $(id + 'Dist').textContent = `${label} ${Math.round(Math.hypot(D.x - x, D.y - y))} m`;
 }
 function hud() {
-  marker('boat', D.y < -4, -1.9, 0.6, 'Boat', -Math.PI / 2);
-  marker('quest', chestSpot === 'sea', chestAt.x, chestAt.y + 2.2, 'Chest', Math.PI / 2);
+  marker('boat', D.y < -4, -1.9, 0.6, 'Tekne', -Math.PI / 2);
+  marker('quest', chestSpot === 'sea', chestAt.x, chestAt.y + 2.2, 'Sandık', Math.PI / 2);
   if (story) $('goal').textContent = story.goal();
   const am = tankMax(), a = clamp(D.air / am, 0, 1), w = kg(), lim = bagLimit();
   const ai = $('airBar').firstElementChild; ai.style.width = a * 100 + '%'; ai.style.background = a < 0.2 ? 'var(--coral)' : 'var(--air)';
-  $('airTxt').textContent = Math.max(0, Math.ceil(D.air)) + ' s';
+  $('airTxt').textContent = Math.max(0, Math.ceil(D.air)) + ' sn';
   const wi = $('kgBar').firstElementChild; wi.style.width = clamp(w / lim, 0, 1) * 100 + '%'; wi.style.background = w / lim >= 0.8 ? 'var(--coral)' : 'var(--brass)';
-  $('kgTxt').textContent = `${w.toFixed(1)} / ${lim} kg`;
+  $('kgTxt').textContent = `${num(w)} / ${lim} kg`;
   $('depthTxt').textContent = Math.round(-D.y) + ' m';
-  $('haulTxt').textContent = haulVal(D.haul) + ' c';
+  $('haulTxt').textContent = haulVal(D.haul) + ' altın';
   $('edgeL').style.opacity = edgeWarn < 0 ? 1 : 0; $('edgeR').style.opacity = edgeWarn > 0 ? 1 : 0;
   $('vig').style.opacity = a < 0.2 ? 0.4 + Math.sin(performance.now() / 160) * 0.3 : 0;
 }

@@ -2,6 +2,8 @@
 
 A 2.5D mobile diving game set off a Black Sea village. Dive, harpoon fish and get back to the boat before your air runs out, while every catch adds weight that slows you down and burns more air. Sell the haul and upgrade your gear between short dives.
 
+All text in the game is in Turkish.
+
 Built with three.js, targeting Android (packaged later with Capacitor).
 
 ## Prototype
@@ -12,7 +14,7 @@ Built with three.js, targeting Android (packaged later with Capacitor).
 - Four fish (hamsi, istavrit, lüfer, kalkan), and stinging jellyfish that can be harpooned but sell for less than any fish
 - Bag with fish release, lamp beam in the dark, medium blackout penalty (keep half the haul by value)
 - A new generated dive site for every dive: six sea floor shapes, different plants, landmarks and fish. The harbour menu describes the next site; add `?map=123` to the address to open one particular map
-- Story mode, chapter 1 ("Grandfather's chest"): two dives with goals on a fixed map, joined by short scenes on the boat. The scenes, goals and lines are the `STORY` list in `prototype/index.html`
+- Story mode, chapter 1 ("Dedemin Sandığı", grandfather's chest): two dives with goals on a fixed map, joined by short scenes on the boat. The scenes, goals and lines are the `STORY` list in `prototype/index.html`
 - Sell on the boat, upgrade bag, tank and lamp (saved in localStorage)
 
 Run it by opening the file through any static server, for example `npx serve prototype`. Controls: drag on the lower left to swim and tap to fire on touch screens; WASD, click and Space on a keyboard.
