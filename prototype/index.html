@@ -114,6 +114,8 @@ const FISH = {
   lufer:    { name: 'Lüfer', en: 'bluefish', kg: 2.5, val: 40, hp: 1, speed: 4.4, min: 25, max: 70, color: 0x3f7fb0, len: 1.6, count: 7 },
   kalkan:   { name: 'Kalkan', en: 'turbot', kg: 5, val: 110, hp: 2, speed: 1.3, min: 50, max: 200, color: 0x9a8560, len: 1.8, count: 5, bottom: true },
 };
+// Jellyfish can be harpooned too, but sell for less than any fish: 1-2 c each, and little per kg
+const JELLY = { name: 'Denizanası', en: 'jellyfish', kg: 0.4, val: 1.5, hp: 1, len: 1, count: 9 };
 const UP = {
   harpoon: { label: 'Harpoon', vals: ['Spring spear', 'Pneumatic gun', 'Long gun'], range: [7, 10, 13], cost: [0, 140, 450], fmt: v => v + ' · ' + UP.harpoon.range[UP.harpoon.vals.indexOf(v)] + ' m' },
   bag:  { label: 'Carry bag', vals: [10, 15, 22, 30, 40], cost: [0, 120, 300, 700, 1500], fmt: v => v + ' kg' },
@@ -771,6 +773,11 @@ function makeFishMesh(t, key) {
   g.userData.tail = tailPivot; g.userData.mat = mat; g.userData.base = new THREE.Color(S.belly);
   return g;
 }
+// each catch gets its own weight (60% to 150% of the species average, skewed small); price scales with weight, size with its cube root
+function rollWeight(t) {
+  const mul = 0.6 + Math.pow(Math.random(), 1.6) * 0.9, step = t.kg < 1 ? 20 : 10, kg = Math.max(0.05, Math.round(t.kg * mul * step) / step);
+  return { kg, size: Math.cbrt(kg / t.kg) };
+}
 function spawnFish(key, far) {
   const t = FISH[key];
   for (let tries = 0; tries < 40; tries++) {
@@ -781,9 +788,7 @@ function spawnFish(key, far) {
     const y = t.bottom ? floor + 0.5 : -rand(t.min, Math.min(t.max, -floor - 1));
     const mesh = makeFishMesh(t, key); scene.add(mesh);
     const dir = Math.random() < 0.5 ? -1 : 1;
-    // each fish gets its own weight (60% to 150% of the species average, skewed small); price scales with weight, size with its cube root
-    const mul = 0.6 + Math.pow(Math.random(), 1.6) * 0.9, kg = Math.max(0.05, Math.round(t.kg * mul * (t.kg < 1 ? 20 : 10)) / (t.kg < 1 ? 20 : 10));
-    const size = Math.cbrt(kg / t.kg); mesh.scale.multiplyScalar(size);
+    const { kg, size } = rollWeight(t); mesh.scale.multiplyScalar(size);
     const shiny = Math.random() < SHINY_CHANCE; // rare golden variant, sells for SHINY_MULT times more
     fishes.push({ key, t, mesh, x, y, kg, shiny, val: Math.max(1, Math.round(t.val * kg / t.kg * (shiny ? SHINY_MULT : 1))), size, vx: dir * t.speed * 0.4, vy: 0, hp: t.hp, stun: 0, wob: rand(0, 6), turn: rand(2, 6) });
     return;
@@ -796,10 +801,11 @@ function spawnJelly(far) {
   for (let tries = 0; tries < 40; tries++) {
     const x = rand(-SEA_X + 3, SEA_X - 3), floor = seabedY(x);
     if (-floor < 16 || (far && Math.abs(x - D.x) < 14)) continue;
-    const m = new THREE.Mesh(jellyGeo, jellyMat); m.scale.set(1, 0.8, 1); scene.add(m);
+    const m = new THREE.Mesh(jellyGeo, jellyMat); scene.add(m);
     const core = new THREE.Mesh(coreGeo, coreMat); core.position.y = 0.15; m.add(core);
     const arms = [-0.32, -0.11, 0.11, 0.32].map((ax, i) => { const a = new THREE.Mesh(armGeo, armMat); a.position.set(ax, 0.02, (i % 2) * 0.2 - 0.1); a.scale.y = i % 3 ? 1.15 : 0.8; m.add(a); return a; });
-    jellies.push({ m, arms, x, y: -rand(12, Math.min(60, -floor - 2)), ph: rand(0, 6) });
+    const { kg, size } = rollWeight(JELLY);
+    jellies.push({ key: 'jelly', t: JELLY, mesh: m, arms, kg, size, val: Math.max(1, Math.round(JELLY.val * kg / JELLY.kg)), hp: JELLY.hp, x, y: -rand(12, Math.min(60, -floor - 2)), ph: rand(0, 6) });
     return;
   }
 }
@@ -817,9 +823,9 @@ const haulVal = list => list.reduce((s, f) => s + f.val, 0);
 
 function resetWorld() {
   for (const f of fishes) scene.remove(f.mesh); fishes.length = 0;
-  for (const j of jellies) scene.remove(j.m); jellies.length = 0;
+  for (const j of jellies) scene.remove(j.mesh); jellies.length = 0;
   for (const k in FISH) for (let i = 0; i < fishCount(k); i++) spawnFish(k, false);
-  for (let i = 0; i < 9; i++) spawnJelly(false);
+  for (let i = 0; i < JELLY.count; i++) spawnJelly(false);
 }
 let nextSite = site;
 function setNextSite(seed) { nextSite = planSite(seed); save.site = seed; persist(); }
@@ -876,6 +882,7 @@ function showHarbour(res) {
     html = `<h1>Pixel Fishing</h1><p class="sub">Prototype · Temel dives off a Black Sea village</p>
       <details ${save.dives ? '' : 'open'}><summary>How to play</summary><ul class="how"><li>Drag on the lower left of the screen to swim (WASD or arrows on a keyboard).</li>
       <li>Tap a fish to fire your harpoon (click on desktop). Space or the Dash button gives a burst of speed.</li>
+      <li>Jellyfish sting if you touch them. You can harpoon them from a distance, but they sell for very little.</li>
       <li>Every kg you carry slows you down and burns more air. Over 80% of your bag you start to sink.</li>
       <li>Every dive goes to a new site. The harbour menu tells you what is down there, and Change picks a different one.</li>
       <li>Your wetsuit sets how deep you can go. Upgrade it to reach deeper, richer water.</li>
@@ -886,8 +893,8 @@ function showHarbour(res) {
     const rows = Object.values(groups).map(g => `<tr><td>${g.n} × ${g.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(g))} <span class="sub">(${esc(g.t.en)})</span></td><td class="n">${g.kg.toFixed(1)} kg</td><td class="n coins">${g.val} c</td></tr>`).join('');
     const total = haulVal(res.kept);
     html = `<h2>${res.blackout ? 'Temel blacked out' : 'Temel is back on the boat'}</h2>
-      <p class="sub">${res.blackout ? `The crew pulled Temel up. ${res.lost} fish slipped away, you kept half the haul by value.` : `Max depth ${Math.round(D.maxDepth)} m · ${Math.round(D.time)} s underwater`}</p>
-      ${rows ? `<table>${rows}<tr><td><b>Total</b></td><td></td><td class="n coins">${total} c</td></tr></table>` : '<p>No fish this time.</p>'}`;
+      <p class="sub">${res.blackout ? `The crew pulled Temel up. ${res.lost} of the catch slipped away, you kept half the haul by value.` : `Max depth ${Math.round(D.maxDepth)} m · ${Math.round(D.time)} s underwater`}</p>
+      ${rows ? `<table>${rows}<tr><td><b>Total</b></td><td></td><td class="n coins">${total} c</td></tr></table>` : '<p>Nothing caught this time.</p>'}`;
     if (total > 0) { save.coins += total; persist(); html += `<p>Sold at the harbour for <span class="coins">${total} c</span>.</p>`; }
   }
   card.innerHTML = html + `<h2 style="margin-top:14px">Next dive site</h2><div class="up" id="site"></div><h2 style="margin-top:14px">Gear <span class="coins" style="float:right">${save.coins} c</span></h2>${shopHtml()}
@@ -909,7 +916,7 @@ function showBag() {
   const render = () => {
     D.haul.sort((a, b) => b.val - a.val || b.kg - a.kg); // most valuable first, heavier first on ties
     const rows = D.haul.map((f, i) => `<tr><td>${f.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(f))} <span class="sub">(${esc(f.t.en)})</span></td><td class="n">${fmtKg(f.kg)}</td><td class="n coins">${f.val} c</td><td class="n"><button class="ghost" data-rel="${i}">Release</button></td></tr>`).join('');
-    card.innerHTML = `<h2>Bag · ${kg().toFixed(1)} / ${bagLimit()} kg</h2><p class="sub">Sorted by price, most valuable first. Release a fish to free up weight. The dive is paused.</p>
+    card.innerHTML = `<h2>Bag · ${kg().toFixed(1)} / ${bagLimit()} kg</h2><p class="sub">Sorted by price, most valuable first. Release a catch to free up weight. The dive is paused.</p>
       ${rows ? `<table>${rows}</table>` : '<p>Empty.</p>'}<div class="actions"><button id="closeBag">Back to the dive</button></div>`;
     card.querySelectorAll('[data-rel]').forEach(b => b.addEventListener('click', () => { D.haul.splice(+b.dataset.rel, 1); render(); }));
     $('closeBag').addEventListener('click', () => { $('bag').style.display = 'none'; state = 'dive'; });
@@ -1011,8 +1018,8 @@ function update(dt, t) {
   if (H.on) {
     if (!H.back) {
       const s = 26 * dt; H.x += H.dx * s; H.y += H.dy * s; H.dist += s;
-      for (const f of fishes) {
-        if (Math.hypot(f.x - H.x, f.y - H.y) < f.t.len * f.size * 0.55 + 0.3) { hitFish(f); H.back = true; break; }
+      for (const f of [...fishes, ...jellies]) {
+        if (Math.hypot(f.x - H.x, f.y - H.y) < f.t.len * f.size * 0.55 + 0.3) { hitCatch(f); H.back = true; break; }
       }
       if (H.dist > harpoonRange() || H.y > 0 || H.y < seabedY(H.x)) H.back = true;
     } else {
@@ -1047,7 +1054,8 @@ function update(dt, t) {
   for (const j of jellies) {
     j.y += Math.sin(t * 0.8 + j.ph) * 0.4 * dt; j.x += Math.cos(t * 0.3 + j.ph) * 0.2 * dt;
     j.y = Math.max(j.y, seabedY(j.x) + 1.2);
-    j.m.position.set(j.x, j.y, 0); j.m.scale.y = 0.8 + Math.sin(t * 3 + j.ph) * 0.15; j.m.scale.x = j.m.scale.z = 1 - Math.sin(t * 3 + j.ph) * 0.08;
+    const pulse = Math.sin(t * 3 + j.ph), w = j.size * (1 - pulse * 0.08);
+    j.mesh.position.set(j.x, j.y, 0); j.mesh.scale.set(w, j.size * (0.8 + pulse * 0.15), w);
     j.arms.forEach((a, i) => { a.rotation.z = Math.sin(t * 2.2 + j.ph + i * 0.8) * 0.25; });
     if (!D.sting && Math.hypot(j.x - D.x, j.y - D.y) < 0.9) {
       D.air -= 8; D.sting = 1.5; const dx = D.x - j.x, dy = D.y - j.y, m = Math.hypot(dx, dy) || 1;
@@ -1055,14 +1063,19 @@ function update(dt, t) {
     }
   }
 }
-function hitFish(f) {
+function hitCatch(f) {
   f.hp--; burst(f.x, f.y, 8, 0.3);
   if (f.hp > 0) { f.stun = 1.4; toast(`${f.t.name} is stunned, hit it again`); return; }
-  if (kg() + f.kg > bagLimit() + 1e-6) { f.hp = f.t.hp; f.stun = 0; toast('Too heavy! Open the bag to release a fish'); return; }
+  if (kg() + f.kg > bagLimit() + 1e-6) { f.hp = f.t.hp; f.stun = 0; toast('Too heavy! Open the bag to release something'); return; }
   D.haul.push({ key: f.key, t: f.t, kg: f.kg, val: f.val, shiny: f.shiny });
-  scene.remove(f.mesh); fishes.splice(fishes.indexOf(f), 1);
+  const jelly = f.t === JELLY, list = jelly ? jellies : fishes;
+  scene.remove(f.mesh); list.splice(list.indexOf(f), 1);
   toast(`${f.shiny ? '★ ' : '+ '}${fishName(f)} · ${fmtKg(f.kg)} · ${f.val} c`);
-  setTimeout(() => { if (state === 'dive' || state === 'bag') spawnFish(f.key, true); }, 4000);
+  setTimeout(() => {
+    if (state !== 'dive' && state !== 'bag') return;
+    if (!jelly) spawnFish(f.key, true);
+    else if (jellies.length < JELLY.count) spawnJelly(true); // never more than the usual number of stingers
+  }, 4000);
 }
 
 // ---------- Bubbles ----------
