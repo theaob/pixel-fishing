@@ -1,21 +1,24 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Pixel Fishing prototype</title>
-<meta name="claude:search" content="A playable prototype of a 2.5D pixel-art diving game set off a Black Sea village. Swim down, harpoon fish such as anchovy, bluefish and turbot, and get back to the boat before your air runs out, while every catch adds weight that slows you down. Sell the haul and upgrade your bag, tank and lamp between dives. Works with touch or keyboard.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<title>Pixel Fishing prototipi</title>
+<meta name="claude:search" content="Karadeniz'de bir köyün açıklarında geçen 2.5D piksel dalış oyununun oynanabilir prototipi. Dal, hamsi, lüfer ve kalkan gibi balıkları zıpkınla, havan bitmeden tekneye dön. Her av yükünü artırır ve seni yavaşlatır. Avını sat; çantanı, tüpünü ve fenerini geliştir. Dokunmatik ekranla ya da klavyeyle oynanır.">
 <style>
+/* Jersey 10 by Sarah Cadigan-Fried, SIL Open Font License 1.1 (prototype/fonts/OFL.txt). Built in so it works offline.
+   It has one weight, declared as 400-700 so the browser never smears a fake bold, and it is drawn small, so size-adjust brings it up to the sizes below.
+   The second face adds the Turkish letters the first one lacks. */
+@font-face{font-family:'Jersey 10';font-weight:400 700;size-adjust:125%;unicode-range:U+0000-011D,U+0131,U+2000-206F,U+2212;src:url(data:font/woff2;base64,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) format('woff2')}
+@font-face{font-family:'Jersey 10';font-weight:400 700;size-adjust:125%;unicode-range:U+011E-011F,U+0130,U+015E-015F;src:url(data:font/woff2;base64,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) format('woff2')}
 /* VOICE: playful arcade game, short sessions
    IDEA: a diver's wrist computer laid over a pixel sea
    PICTURE: the full-screen low-res 3D scene
    COLOUR: Black Sea navy-teal water, brass #f2b84b, coral alert #ff6b57, foam #f4efe3
-   TYPE: Pixelify Sans throughout; LAYOUT: full-bleed canvas, HUD on the edges, panels centred */
+   TYPE: Jersey 10 throughout; LAYOUT: full-bleed canvas, HUD on the edges, panels centred */
 :root{color-scheme:dark;--ink:#f4efe3;--brass:#f2b84b;--coral:#ff6b57;--air:#7fd4ff;--panel:rgba(6,28,38,.92)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#06202b;color:var(--ink);font:16px/1.4 'Pixelify Sans',system-ui,sans-serif;font-variant-ligatures:none;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#06202b;color:var(--ink);font:16px/1.4 'Jersey 10',system-ui,sans-serif;font-variant-ligatures:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(120,0,0,.75));opacity:0;transition:opacity .3s}
 #hud{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:none}
@@ -35,7 +38,8 @@ button:disabled{background:#6d6a62;border-color:#4a4843;color:#2b2a27;cursor:def
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
 #bagBtn{margin-top:6px}
-#dash{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;display:none;font-size:15px}
+#shoot{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:84px;height:84px;padding:0;border-radius:50%;display:none;font-size:18px;font-weight:600;touch-action:none;-webkit-tap-highlight-color:transparent}
+#shoot.wait{opacity:.55}
 #stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border:3px solid rgba(244,239,227,.5);border-radius:50%;display:none;pointer-events:none}
 #knob{position:absolute;left:35px;top:35px;width:44px;height:44px;border-radius:50%;background:rgba(244,239,227,.7)}
 #hint{position:fixed;left:16px;bottom:max(20px,env(safe-area-inset-bottom));font-size:13px;opacity:.75;pointer-events:none;display:none;max-width:45vw}
@@ -59,8 +63,9 @@ summary:focus-visible{outline:3px solid var(--ink)}
 .sub{opacity:.75;font-size:14px}
 ul.how{margin:8px 0 14px;padding-left:20px;font-size:15px}
 table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
-td{padding:6px 4px;border-bottom:1px solid rgba(244,239,227,.2)}
+td{padding:6px 3px;border-bottom:1px solid rgba(244,239,227,.2)}
 td.n{text-align:right;white-space:nowrap}
+td button{padding:10px}
 .up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(244,239,227,.2)}
 .up small{display:block;opacity:.75}
 .coins{color:var(--brass);font-weight:600}
@@ -68,8 +73,23 @@ td.n{text-align:right;white-space:nowrap}
 .actions button{flex:1}
 .edge{position:fixed;top:0;bottom:0;left:0;width:18vw;max-width:120px;pointer-events:none;opacity:0;transition:opacity .3s;background:linear-gradient(90deg,rgba(255,107,87,.55),transparent)}
 .edge.r{left:auto;right:0;background:linear-gradient(270deg,rgba(255,107,87,.55),transparent)}
-#boatMark{position:fixed;display:none;flex-direction:column;align-items:center;transform:translate(-50%,-50%);pointer-events:none;color:var(--brass);text-shadow:0 2px 0 #000;font-size:13px;font-weight:600;white-space:nowrap}
-#boatArrow{font-size:26px;line-height:1;display:inline-block}
+#boatMark,#questMark{position:fixed;display:none;flex-direction:column;align-items:center;transform:translate(-50%,-50%);pointer-events:none;color:var(--brass);text-shadow:0 2px 0 #000;font-size:13px;font-weight:600;white-space:nowrap}
+#questMark{color:var(--air)}
+#boatArrow,#questArrow{font-size:26px;line-height:1;display:inline-block}
+#goal{display:none;margin-top:10px;width:fit-content;max-width:min(50vw,290px);background:rgba(6,28,38,.58);padding:6px 10px;font-size:15px;line-height:1.25;border-left:4px solid var(--brass);text-shadow:0 2px 0 #000}
+#talk{position:fixed;inset:0;display:none;flex-direction:column;justify-content:flex-end;align-items:center;padding:16px;padding-bottom:max(20px,env(safe-area-inset-bottom));cursor:pointer}
+#talk .box{position:relative;background:var(--panel);border:3px solid var(--ink);padding:20px 18px 12px;width:min(620px,100%);box-shadow:0 8px 0 rgba(0,0,0,.4)}
+#talkWho{position:absolute;left:14px;top:-17px;background:var(--brass);color:#1b1206;padding:2px 12px;font-weight:600}
+#talkWho.temel{background:var(--air)}
+#talkText{margin:0;font-size:19px;line-height:1.35;min-height:4.05em}
+#talkText span{visibility:hidden}
+#talk .foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+@media (max-height:500px){#talkText{font-size:17px;min-height:2.7em}#talk .foot{margin-top:2px}#talk .box{padding-bottom:8px}}
+#talk.title{justify-content:center;background:rgba(2,12,18,.72)}
+#talk.title .box{background:none;border:0;box-shadow:none;text-align:center}
+#talk.title #talkText{font-size:40px;line-height:1.1;font-weight:600;color:var(--brass);text-shadow:0 3px 0 #7d4f10;min-height:0;margin:8px 0 24px}
+#talkSub{display:none;margin:0;font-size:18px}
+#talk.title #talkSub{display:block}
 @media (prefers-reduced-motion:reduce){#toast,#vig{transition:none}}
 </style>
 </head>
@@ -80,23 +100,27 @@ td.n{text-align:right;white-space:nowrap}
 <div id="hud">
   <div class="row">
     <div class="bars">
-      <div><div class="lab"><span>Air</span><span id="airTxt">90 s</span></div><div class="bar" id="airBar"><i></i></div></div>
-      <div><div class="lab"><span>Load</span><span id="kgTxt">0 / 10 kg</span></div><div class="bar w" id="kgBar"><i></i><b style="left:50%"></b><b style="left:80%"></b></div></div>
+      <div><div class="lab"><span>Hava</span><span id="airTxt">90 sn</span></div><div class="bar" id="airBar"><i></i></div></div>
+      <div><div class="lab"><span>Yük</span><span id="kgTxt">0 / 10 kg</span></div><div class="bar w" id="kgBar"><i></i><b style="left:50%"></b><b style="left:80%"></b></div></div>
     </div>
     <div class="stats">
       <span class="big" id="depthTxt">0 m</span>
-      <span>Haul <span class="coins" id="haulTxt">0</span></span>
-      <button id="bagBtn" class="ghost">Bag</button>
+      <span>Av <span class="coins" id="haulTxt">0</span></span>
+      <button id="bagBtn" class="ghost">Çanta</button>
     </div>
   </div>
+  <div id="goal"></div>
 </div>
-<div id="hint">Drag here to swim. Tap a fish to fire.</div>
-<button id="dash">Dash</button>
+<div id="hint">Yüzmek için burada sürükle. Balığa dokun ya da Ateş düğmesine bas.</div>
+<button id="shoot">Ateş</button>
 <div id="stick"><div id="knob"></div></div>
 <div id="toast"></div>
-<div id="boatMark"><span id="boatArrow">➤</span><span id="boatDist">Boat</span></div>
+<div id="boatMark"><span id="boatArrow">➤</span><span id="boatDist">Tekne</span></div>
+<div id="questMark"><span id="questArrow">➤</span><span id="questDist">Sandık</span></div>
 <div class="modal" id="harbour"><div class="card" id="harbourCard"></div></div>
 <div class="modal" id="bag"><div class="card" id="bagCard"></div></div>
+<div id="talk" role="dialog" aria-label="Hikâye"><div class="box"><div id="talkWho"></div><p id="talkSub"></p><p id="talkText" aria-live="polite"></p>
+  <div class="foot"><button class="ghost" id="talkSkip">Atla</button><button id="talkNext">Devam</button></div></div></div>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -109,19 +133,21 @@ const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t
 
 // ---------- Data ----------
 const FISH = {
-  hamsi:    { name: 'Hamsi', en: 'anchovy', kg: 0.2, val: 4, hp: 1, speed: 3.4, min: 2, max: 25, color: 0xa9c4d2, len: 0.7, count: 26 },
-  istavrit: { name: 'İstavrit', en: 'horse mackerel', kg: 0.6, val: 10, hp: 1, speed: 2.8, min: 8, max: 45, color: 0x86b0c0, len: 1.0, count: 12 },
-  lufer:    { name: 'Lüfer', en: 'bluefish', kg: 2.5, val: 40, hp: 1, speed: 4.4, min: 25, max: 70, color: 0x3f7fb0, len: 1.6, count: 7 },
-  kalkan:   { name: 'Kalkan', en: 'turbot', kg: 5, val: 110, hp: 2, speed: 1.3, min: 50, max: 200, color: 0x9a8560, len: 1.8, count: 5, bottom: true },
+  hamsi:    { name: 'Hamsi', kg: 0.2, val: 4, hp: 1, speed: 3.4, min: 2, max: 25, color: 0xa9c4d2, len: 0.7, count: 26 },
+  istavrit: { name: 'İstavrit', kg: 0.6, val: 10, hp: 1, speed: 2.8, min: 8, max: 45, color: 0x86b0c0, len: 1.0, count: 12 },
+  lufer:    { name: 'Lüfer', kg: 2.5, val: 40, hp: 1, speed: 4.4, min: 25, max: 70, color: 0x3f7fb0, len: 1.6, count: 7 },
+  kalkan:   { name: 'Kalkan', kg: 5, val: 110, hp: 2, speed: 1.3, min: 50, max: 200, color: 0x9a8560, len: 1.8, count: 5, bottom: true },
 };
+// Jellyfish can be harpooned too, but sell for less than any fish: 1-2 c each, and little per kg
+const JELLY = { name: 'Denizanası', kg: 0.4, val: 1.5, hp: 1, len: 1, count: 9 };
 const UP = {
-  harpoon: { label: 'Harpoon', vals: ['Spring spear', 'Pneumatic gun', 'Long gun'], range: [7, 10, 13], cost: [0, 140, 450], fmt: v => v + ' · ' + UP.harpoon.range[UP.harpoon.vals.indexOf(v)] + ' m' },
-  bag:  { label: 'Carry bag', vals: [10, 15, 22, 30, 40], cost: [0, 120, 300, 700, 1500], fmt: v => v + ' kg' },
-  tank: { label: 'Air tank', vals: [90, 120, 150, 180], cost: [0, 150, 400, 900], fmt: v => v + ' s of air' },
-  suit: { label: 'Wetsuit', vals: ['Basic suit', 'Thermal suit', 'Pressure suit', 'Deep suit'], depth: [30, 55, 80, 110], cost: [0, 180, 450, 950], fmt: v => v + ' · ' + UP.suit.depth[UP.suit.vals.indexOf(v)] + ' m' },
-  lamp: { label: 'Lamp', vals: ['Torch', 'Dive lamp', 'Floodlight', 'Deep beacon'], range: [8, 12, 16, 22], ang: [0.4, 0.5, 0.62, 0.75], cost: [0, 100, 350, 800], fmt: v => v },
+  harpoon: { label: 'Zıpkın', vals: ['Yaylı zıpkın', 'Havalı zıpkın', 'Uzun zıpkın'], range: [7, 10, 13], cost: [0, 140, 450], fmt: v => v + ' · ' + UP.harpoon.range[UP.harpoon.vals.indexOf(v)] + ' m' },
+  bag:  { label: 'Çanta', vals: [10, 15, 22, 30, 40], cost: [0, 120, 300, 700, 1500], fmt: v => v + ' kg' },
+  tank: { label: 'Hava tüpü', vals: [90, 120, 150, 180], cost: [0, 150, 400, 900], fmt: v => v + ' sn hava' },
+  suit: { label: 'Dalış elbisesi', vals: ['Basit elbise', 'Termal elbise', 'Basınç elbisesi', 'Derin su elbisesi'], depth: [30, 55, 80, 110], cost: [0, 180, 450, 950], fmt: v => v + ' · ' + UP.suit.depth[UP.suit.vals.indexOf(v)] + ' m' },
+  lamp: { label: 'Fener', vals: ['El feneri', 'Dalış feneri', 'Projektör', 'Derin su projektörü'], range: [8, 12, 16, 22], ang: [0.4, 0.5, 0.62, 0.75], cost: [0, 100, 350, 800], fmt: v => v },
 };
-let save = { coins: 0, suit: 0, harpoon: 0, bag: 0, tank: 0, lamp: 0, best: 0, dives: 0, site: 0 };
+let save = { coins: 0, suit: 0, harpoon: 0, bag: 0, tank: 0, lamp: 0, best: 0, dives: 0, site: 0, story: 0, storyPaid: false };
 try { const s = JSON.parse(localStorage.getItem('pf-save') || 'null'); if (s) save = { ...save, ...s }; } catch (e) {}
 const persist = () => { try { localStorage.setItem('pf-save', JSON.stringify(save)); } catch (e) {} };
 const bagLimit = () => UP.bag.vals[save.bag];
@@ -228,11 +254,11 @@ const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
 
 // Sea floor shapes: each returns [x, depth] points from the village shore (left) to the open sea (right)
 const SITE_SHAPES = {
-  slope: { label: 'Long slope', nouns: ['Yamaç', 'Kıyı'], points: (r, deep) => {
+  slope: { label: 'Uzun yamaç', nouns: ['Yamaç', 'Kıyı'], points: (r, deep) => {
     const p = r(0.9, 1.7), top = r(6, 9);
     return Array.from({ length: 13 }, (_, i) => [-58 + i * 116 / 12, top + (deep - top) * Math.pow(i / 12, p)]);
   } },
-  terraces: { label: 'Terraces', nouns: ['Basamak', 'Set'], points: (r, deep) => {
+  terraces: { label: 'Basamaklı dip', nouns: ['Basamak', 'Set'], points: (r, deep) => {
     const n = Math.round(r(4, 5)), pts = [], w = 116 / n;
     for (let i = 0; i < n; i++) {
       const d = 9 + (deep - 9) * Math.pow(i / (n - 1), 1.15) + (i && i < n - 1 ? r(-3, 3) : 0), x = -58 + i * w;
@@ -240,19 +266,19 @@ const SITE_SHAPES = {
     }
     return pts;
   } },
-  canyon: { label: 'Canyon', nouns: ['Yarık', 'Boğaz'], points: (r, deep) => {
+  canyon: { label: 'Kanyon', nouns: ['Yarık', 'Boğaz'], points: (r, deep) => {
     const c = r(8, 20), half = r(6, 9), rim = r(18, 26), far = r(30, 42);
     return [[-58, r(6, 9)], [c - half - 27, rim], [c - half, deep - 3], [c + half, deep], [Math.min(56, c + half + 25), far], [58, far + 2]];
   } },
-  seamount: { label: 'Seamount', nouns: ['Tepe', 'Kaya'], points: (r, deep) => {
+  seamount: { label: 'Deniz dağı', nouns: ['Tepe', 'Kaya'], points: (r, deep) => {
     const c = r(17, 27), top = r(11, 18), half = r(4, 7), valley = r(48, 60);
     return [[-58, r(6, 9)], [-32, r(18, 26)], [c - half - 24, valley], [c - half - 18, valley + 2], [c - half, top], [c + half, top + r(0, 3)], [Math.min(57, c + half + 29), deep], [58, deep]].sort((a, b) => a[0] - b[0]);
   } },
-  dropoff: { label: 'Drop-off', nouns: ['Uçurum', 'Duvar'], points: (r, deep) => {
+  dropoff: { label: 'Uçurum', nouns: ['Uçurum', 'Duvar'], points: (r, deep) => {
     const e = r(-14, 6), d = r(16, 24);
     return [[-58, r(6, 9)], [e - 12, d - 3], [e, d], [e + 31, deep - 6], [58, deep]];
   } },
-  broken: { label: 'Broken ground', nouns: ['Taşlık', 'Kayalık'], points: (r, deep) => {
+  broken: { label: 'Engebeli dip', nouns: ['Taşlık', 'Kayalık'], points: (r, deep) => {
     const pts = [[-58, r(6, 9)]]; let side = r(0, 1) < 0.5 ? -1 : 1;
     for (let x = -48; x < 40; x += r(8, 13)) { const u = (x + 58) / 98; pts.push([x, Math.max(7, 9 + (deep - 14) * Math.pow(u, 1.2) + side * r(4, 11) * Math.min(1, u * 3))]); side = -side; }
     return [...pts, [42, deep], [54, deep - r(0, 8)], [58, deep - 6]];
@@ -260,17 +286,17 @@ const SITE_SHAPES = {
 };
 // What grows and lies on the floor: multipliers on the usual amount of each thing
 const COVERS = [
-  { label: 'eelgrass meadows', grass: 1.6, kelp: 0.5, algae: 0.8, mussel: 0.7, rock: 0.6 },
-  { label: 'kelp forest', grass: 0.7, kelp: 2, algae: 1, mussel: 0.8, rock: 0.8 },
-  { label: 'boulder fields', grass: 0.4, kelp: 0.7, algae: 1.3, mussel: 1.2, rock: 1.9 },
-  { label: 'mussel banks', grass: 0.7, kelp: 0.6, algae: 0.8, mussel: 2.2, rock: 0.9 },
-  { label: 'red algae gardens', grass: 0.6, kelp: 0.8, algae: 2.4, mussel: 1, rock: 1 },
+  { label: 'deniz çayırları', grass: 1.6, kelp: 0.5, algae: 0.8, mussel: 0.7, rock: 0.6 },
+  { label: 'yosun ormanı', grass: 0.7, kelp: 2, algae: 1, mussel: 0.8, rock: 0.8 },
+  { label: 'iri kayalar', grass: 0.4, kelp: 0.7, algae: 1.3, mussel: 1.2, rock: 1.9 },
+  { label: 'midye yatakları', grass: 0.7, kelp: 0.6, algae: 0.8, mussel: 2.2, rock: 0.9 },
+  { label: 'kırmızı yosun bahçeleri', grass: 0.6, kelp: 0.8, algae: 2.4, mussel: 1, rock: 1 },
 ];
 const GROUNDS = [ // sand near the shore, silt further out, growth patches, cut face
   [0xd9bd82, 0x8f8468, 0x6f8a55, 0xb0946a], [0xcfc7ae, 0x7f8a88, 0x66865c, 0x9a9684],
   [0xa79c8a, 0x5f646c, 0x5c7a58, 0x7c7672], [0xd6a878, 0x94705c, 0x7d8a4e, 0xa87a58],
 ];
-const LANDMARKS = { wreck: 'sunken boat', arch: 'stone arch', amphorae: 'old amphorae', spires: 'rock spires' };
+const LANDMARKS = { wreck: 'batık tekne', arch: 'taş kemer', amphorae: 'eski amforalar', spires: 'sivri kayalar' };
 const SITE_WORDS = ['Kara', 'Ak', 'Kızıl', 'Sivri', 'Eski', 'Uzun', 'Yeşil', 'Mavi', 'Sessiz', 'Koca', 'Yalnız', 'Puslu'];
 const newSeed = () => 1 + Math.floor(Math.random() * 99999);
 
@@ -657,6 +683,25 @@ const rig = {};
   rig.spear = part(rig.gun, 1.2, 0.1, 0, [[box(0.4, 0.05, 0.05), 0xeeeeee, 0.12, 0, 0], [new THREE.ConeGeometry(0.07, 0.16, 4), 0xeeeeee, 0.38, 0, 0, -Math.PI / 2]]);
   rig.paddle = part(diverBody, 0.26, -0.08, -0.34, arm);
 }
+// Story: Temel's grandmother (Nene) on the boat, and grandfather's sea chest with somebody else's spear in it
+const nene = new THREE.Group(), chest = new THREE.Group(); let neneHead, chestLid;
+{
+  const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), ball = (r, a = 8, b = 6) => new THREE.SphereGeometry(r, a, b), cyl = (r0, r1, h, n = 8) => new THREE.CylinderGeometry(r0, r1, h, n);
+  const SKIN = 0xe3a37c, SCARF = 0xa8283a, KNIT = 0x4a6a58, SKIRT = 0x3a2c46, CREAM = 0xf0e6d0, WOOD = 0x8a5230, BRASS = 0xf2b84b, DARK = 0x4a2a1a;
+  part(nene, 0, 0, 0, [ // faces +x, feet at y 0
+    [cyl(0.27, 0.42, 0.7), SKIRT, 0, 0.35, 0], [cyl(0.425, 0.43, 0.07), SCARF, 0, 0.08, 0], [cyl(0.2, 0.3, 0.5), KNIT, 0, 0.93, 0], [box(0.06, 0.62, 0.34), CREAM, 0.31, 0.45, 0, 0.16],
+    [cyl(0.09, 0.11, 0.42, 6), KNIT, 0.1, 0.92, 0.27, 0.75], [cyl(0.09, 0.11, 0.42, 6), KNIT, 0.1, 0.92, -0.27, 0.75], [ball(0.09, 6, 5), SKIN, 0.29, 0.8, 0.24], [ball(0.09, 6, 5), SKIN, 0.29, 0.8, -0.24],
+    [cyl(0.065, 0.05, 0.17, 6), 0xc4481e, 0.38, 0.88, 0.24], [cyl(0.1, 0.1, 0.03, 6), CREAM, 0.38, 0.79, 0.24]]); // tea, always
+  neneHead = part(nene, 0, 1.18, 0, [
+    [ball(0.27), SKIN, 0.06, 0.2, 0], [ball(0.32), SCARF, -0.05, 0.24, 0], [box(0.16, 0.07, 0.5), CREAM, 0.13, 0.42, 0, -0.35], [new THREE.ConeGeometry(0.27, 0.42, 6), SCARF, -0.2, 0, 0, -0.35], [cyl(0.2, 0.27, 0.12), SCARF, 0, -0.02, 0],
+    [ball(0.075, 6, 5), 0xd98a68, 0.35, 0.17, 0], [box(0.04, 0.06, 0.06), 0x20242a, 0.3, 0.26, 0.11], [box(0.04, 0.06, 0.06), 0x20242a, 0.3, 0.26, -0.11], [box(0.04, 0.03, 0.1), CREAM, 0.29, 0.33, 0.11], [box(0.04, 0.03, 0.1), CREAM, 0.29, 0.33, -0.11],
+    [box(0.04, 0.03, 0.14), 0x8a3a34, 0.29, 0.07, 0]]);
+  nene.position.set(-1.15, 0.95, -0.2); nene.rotation.y = Math.PI + 0.75; nene.visible = false; boat.add(nene);
+  part(chest, 0, 0, 0, [[box(1.1, 0.5, 0.7), WOOD, 0, 0.25, 0], [box(0.96, 0.02, 0.56), DARK, 0, 0.5, 0], ...[-0.4, 0.4].map(x => [box(0.1, 0.54, 0.74), BRASS, x, 0.25, 0]), [box(0.18, 0.2, 0.08), BRASS, 0, 0.42, 0.35], [box(0.62, 0.08, 0.4), CREAM, 0, 0.53, 0], [box(0.05, 0.1, 0.42), SCARF, 0, 0.53, 0]]);
+  chestLid = part(chest, 0, 0.5, -0.35, [[new THREE.CylinderGeometry(0.36, 0.36, 1.1, 8, 1, false, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2), WOOD, 0, 0, 0.35], ...[-0.4, 0.4].map(x => [box(0.1, 0.08, 0.5), BRASS, x, 0.34, 0.35])]);
+  part(chest, 0.28, 0.32, 0.3, [[cyl(0.035, 0.035, 1.3, 5), 0xdfe6e8, 0.3, 0.52, 0.2, -0.5, 0.3], [cyl(0.075, 0.075, 0.22, 6), 0xff3b30, 0.42, 0.75, 0.27, -0.5, 0.3], [box(0.05, 0.4, 0.05), 0xff3b30, 0.52, 0.52, 0.3, 0.15], [box(0.05, 0.3, 0.05), 0xff3b30, 0.42, 0.56, 0.36, -0.1]]); // the red cord
+  chest.visible = false; scene.add(chest);
+}
 let turn = 1, aim = -0.2, swim = 0;
 const muzzle = new THREE.Vector3();
 function poseDiver(dt, t, inDive, fx, fy) {
@@ -669,7 +714,7 @@ function poseDiver(dt, t, inDive, fx, fy) {
   diver.position.set(fx, fy + (inDive ? 0 : 0.1 + Math.sin(t * 1.5) * 0.08), 0);
   const pitch = inDive ? clamp(Math.atan2(D.vy, Math.abs(D.vx) + 0.5) * 0.6, -0.7, 0.7) : 1.3;
   diverBody.rotation.z += (pitch - diverBody.rotation.z) * ease(14);
-  rig.head.rotation.z = inDive ? 0.15 - diverBody.rotation.z * 0.35 : -1.25;
+  rig.head.rotation.z = (inDive ? 0.15 - diverBody.rotation.z * 0.35 : -1.25) + nod('Temel', t);
   swim += dt * (inDive ? 3 + Math.min(speed, 8) * 1.7 : 3);
   const amp = inDive ? 0.16 + Math.min(speed, 5) * 0.04 : 0.25;
   rig.legs.forEach((l, i) => {
@@ -692,6 +737,12 @@ ringGeo.setIndex([...ringGeo.index.array].filter((_, i) => Math.floor(i / 6) % 4
 const ring = new THREE.Mesh(ringGeo, ringMat); scene.add(ring);
 const harpoonRange = () => UP.harpoon.range[save.harpoon];
 let ringFlash = 0;
+// four corner brackets around the fish the Shoot button will fire at
+const reticle = new THREE.Group(), reticleMat = new THREE.MeshBasicMaterial({ color: 0xf2b84b, fog: false });
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const [w, h] of [[0.3, 0.08], [0.08, 0.3]]) {
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), reticleMat); b.position.set(sx * (0.5 - w / 2), sy * (0.5 - h / 2), 0); reticle.add(b);
+}
+reticle.visible = false; scene.add(reticle);
 // red dashed line showing the wetsuit's depth limit, shown when Temel gets near it
 const limitLine = new THREE.Group();
 for (let i = -20; i <= 20; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xff6b57, fog: false })); d.position.x = i * 1.2; limitLine.add(d); }
@@ -771,6 +822,11 @@ function makeFishMesh(t, key) {
   g.userData.tail = tailPivot; g.userData.mat = mat; g.userData.base = new THREE.Color(S.belly);
   return g;
 }
+// each catch gets its own weight (60% to 150% of the species average, skewed small); price scales with weight, size with its cube root
+function rollWeight(t) {
+  const mul = 0.6 + Math.pow(Math.random(), 1.6) * 0.9, step = t.kg < 1 ? 20 : 10, kg = Math.max(0.05, Math.round(t.kg * mul * step) / step);
+  return { kg, size: Math.cbrt(kg / t.kg) };
+}
 function spawnFish(key, far) {
   const t = FISH[key];
   for (let tries = 0; tries < 40; tries++) {
@@ -781,9 +837,7 @@ function spawnFish(key, far) {
     const y = t.bottom ? floor + 0.5 : -rand(t.min, Math.min(t.max, -floor - 1));
     const mesh = makeFishMesh(t, key); scene.add(mesh);
     const dir = Math.random() < 0.5 ? -1 : 1;
-    // each fish gets its own weight (60% to 150% of the species average, skewed small); price scales with weight, size with its cube root
-    const mul = 0.6 + Math.pow(Math.random(), 1.6) * 0.9, kg = Math.max(0.05, Math.round(t.kg * mul * (t.kg < 1 ? 20 : 10)) / (t.kg < 1 ? 20 : 10));
-    const size = Math.cbrt(kg / t.kg); mesh.scale.multiplyScalar(size);
+    const { kg, size } = rollWeight(t); mesh.scale.multiplyScalar(size);
     const shiny = Math.random() < SHINY_CHANCE; // rare golden variant, sells for SHINY_MULT times more
     fishes.push({ key, t, mesh, x, y, kg, shiny, val: Math.max(1, Math.round(t.val * kg / t.kg * (shiny ? SHINY_MULT : 1))), size, vx: dir * t.speed * 0.4, vy: 0, hp: t.hp, stun: 0, wob: rand(0, 6), turn: rand(2, 6) });
     return;
@@ -796,58 +850,187 @@ function spawnJelly(far) {
   for (let tries = 0; tries < 40; tries++) {
     const x = rand(-SEA_X + 3, SEA_X - 3), floor = seabedY(x);
     if (-floor < 16 || (far && Math.abs(x - D.x) < 14)) continue;
-    const m = new THREE.Mesh(jellyGeo, jellyMat); m.scale.set(1, 0.8, 1); scene.add(m);
+    const m = new THREE.Mesh(jellyGeo, jellyMat); scene.add(m);
     const core = new THREE.Mesh(coreGeo, coreMat); core.position.y = 0.15; m.add(core);
     const arms = [-0.32, -0.11, 0.11, 0.32].map((ax, i) => { const a = new THREE.Mesh(armGeo, armMat); a.position.set(ax, 0.02, (i % 2) * 0.2 - 0.1); a.scale.y = i % 3 ? 1.15 : 0.8; m.add(a); return a; });
-    jellies.push({ m, arms, x, y: -rand(12, Math.min(60, -floor - 2)), ph: rand(0, 6) });
+    const { kg, size } = rollWeight(JELLY);
+    jellies.push({ key: 'jelly', t: JELLY, mesh: m, arms, kg, size, val: Math.max(1, Math.round(JELLY.val * kg / JELLY.kg)), hp: JELLY.hp, x, y: -rand(12, Math.min(60, -floor - 2)), ph: rand(0, 6) });
     return;
   }
 }
 
 // ---------- Game state ----------
-const D = { x: 0, y: -0.4, vx: 0, vy: 0, face: 1, air: 90, haul: [], started: false, dashCd: 0, sting: 0, maxDepth: 0, time: 0 };
+const D = { x: 0, y: -0.4, vx: 0, vy: 0, face: 1, air: 90, haul: [], started: false, sting: 0, maxDepth: 0, time: 0 };
 const H = { on: false, back: false, x: 0, y: 0, dx: 0, dy: 0, dist: 0, reload: 0 };
-let state = 'harbour', edgeWarn = 0, lastEdge = 0, pressureWarned = 0;
+let state = 'harbour', diving = false, edgeWarn = 0, lastEdge = 0, pressureWarned = 0;
 const input = { x: 0, y: 0 }, keys = {};
 const kg = () => D.haul.reduce((s, f) => s + f.kg, 0);
 const SHINY_CHANCE = 0.05, SHINY_MULT = 3, GOLD = new THREE.Color(0xffc93c);
-const fishName = f => (f.shiny ? 'Shiny ' : '') + f.t.name;
-const fmtKg = v => (v < 1 ? v.toFixed(2) : v.toFixed(1)) + ' kg';
+const fishName = f => (f.shiny ? 'Parlak ' : '') + f.t.name;
+const num = (v, digits = 1) => v.toFixed(digits).replace('.', ','); // Turkish decimal comma
+const fmtKg = v => num(v, v < 1 ? 2 : 1) + ' kg';
+const caught = list => list.filter(f => !f.quest); // story items are carried in the bag but never sold
 const haulVal = list => list.reduce((s, f) => s + f.val, 0);
 
 function resetWorld() {
   for (const f of fishes) scene.remove(f.mesh); fishes.length = 0;
-  for (const j of jellies) scene.remove(j.m); jellies.length = 0;
+  for (const j of jellies) scene.remove(j.mesh); jellies.length = 0;
   for (const k in FISH) for (let i = 0; i < fishCount(k); i++) spawnFish(k, false);
-  for (let i = 0; i < 9; i++) spawnJelly(false);
+  for (let i = 0; i < JELLY.count; i++) spawnJelly(false);
 }
 let nextSite = site;
 function setNextSite(seed) { nextSite = planSite(seed); save.site = seed; persist(); }
+
+// ---------- Story ----------
+// One chapter for now. save.story is the scene Temel is up to: scenes 0 and 1 each lead to a dive with a goal, 2 is the ending, 3 means finished.
+// Lines: who speaks, text, and optionally the camera shot or something to do when the line appears. No speaker: a hint. title: a full-screen card.
+// once: left out of replays, because the reward is only paid the first time.
+const CHAPTER = { name: 'Dedemin Sandığı', map: 23252, reward: 120 }; // a map with a sunken boat inside the basic suit's depth
+const CHEST = { name: 'Dedemin sandığı', note: 'görev eşyası', kg: 8 };
+const touchUi = matchMedia('(pointer:coarse)').matches;
+const hamsiIn = list => list.filter(f => f.key === 'hamsi').length;
+const chestIn = list => list.some(f => f.quest);
+const STORY = [
+  {
+    brief: 'İlk müşteri için 3 hamsi yakala', done: haul => hamsiIn(haul) >= 3, goal: () => hamsiIn(D.haul) >= 3 ? 'Hamsileri tekneye götür' : `Hamsi ${hamsiIn(D.haul)} / 3`,
+    lines: [
+      { title: CHAPTER.name, text: '1. Bölüm' },
+      { who: 'Nene', shot: 'both', text: 'Temel! Çıkar şu burnunu sudan da beni dinle.' },
+      { who: 'Temel', text: 'Burnum batmıyor ki Nene. Hangi taraf yukarı, ondan anlıyorum.' },
+      { who: 'Nene', text: 'Dedenin balık tezgâhı üç kıştır kapalı. Ama bu sabah bir müşteri gelip kepenge vurdu.' },
+      { who: 'Temel', text: 'Müşteri mi! Ne istedi?' },
+      { who: 'Nene', text: 'Üç hamsi. Küçük başlangıca küçük balık. Getir onları, tezgâh yeniden açılsın.' },
+      { who: 'Temel', text: 'Üç tanecik mi? Adımı duyan hamsi çantaya kendi atlar!' },
+      { shot: 'both', text: touchUi ? 'Yüzmek için ekranın sol altında parmağını sürükle. Zıpkın atmak için Ateş düğmesine bas ya da balığa dokun. Hamsi küçüktür, yüzeye yakın yüzer.' : 'WASD ya da ok tuşlarıyla yüz. Zıpkın atmak için boşluk tuşuna bas ya da balığa tıkla. Hamsi küçüktür, yüzeye yakın yüzer.' },
+    ],
+  },
+  {
+    brief: 'Dedenin sandığını batık teknesinden çıkar', done: chestIn, goal: () => chestIn(D.haul) ? 'Sandığı tekneye götür' : 'Batık teknenin yanındaki sandığı bul',
+    lines: [
+      { who: 'Nene', shot: 'both', text: 'Sen daha kurumadan satıldı. Fena değil.' },
+      { who: 'Temel', text: 'Fena değil mi? Muhteşemdim!' },
+      { who: 'Nene', text: 'O zaman biraz daha derinde muhteşem ol. Dedenin ilk teknesi dipte yatıyor, kıyı tarafında. Sandığı da onunla battı.' },
+      { who: 'Temel', text: 'Bunu bana hiç söylemedin!' },
+      { who: 'Nene', text: 'Sen de tezgâhı hiç açmamıştın. Hadi, git getir o sandığı.' },
+      { shot: 'both', text: `Sandık ${CHEST.kg} kg, çantan en fazla {bag} kg taşır. Sandığa yer bırak. Mavi ok yolu gösterir.` },
+    ],
+  },
+  {
+    lines: [
+      { who: 'Nene', shot: 'both', text: 'İşte bu. Kapağını kendi boyamıştı, türküleri gibi yamuk yumuk.' },
+      { who: 'Temel', shot: 'chest', text: 'Seyir defteri hâlâ içinde! "Büyük balıklar elli metrede toplanır, tam da şu..."', do: () => { chestOpen = 1; } },
+      { who: 'Temel', shot: 'chest', text: 'Sonraki sayfa yırtılmış. Buraya benden önce biri gelmiş Nene. Giderken bir de zıpkın bırakmış.' },
+      { who: 'Nene', text: 'Göster bakayım. ... Kırmızı ip.' },
+      { who: 'Temel', text: 'Kimin olduğunu biliyor musun?' },
+      { who: 'Nene', text: 'Zıpkınına kırmızı ip bağlayan tek bir dalgıç var. Bu kıyılardan elini eteğini çekti sanıyordum.' },
+      { who: 'Temel', text: 'Kim o, Nene?' },
+      { who: 'Nene', text: 'Önce sana daha iyi bir elbise lazım. Elli metre seni bununla ikiye katlar. Al, bu tezgâhın teneke kutusundaydı.' },
+      { once: true, shot: 'both', text: `Nene, Temel'e ${CHAPTER.reward} altın verdi.` },
+      { title: 'Devamı gelecek', text: '1. bölümün sonu' },
+    ],
+  },
+];
+let story = null; // the scene being played, or null outside story mode
+let chestSpot = null, chestOpen = 0; // chestSpot: null (not in the game), 'sea', 'bag' or 'deck'
+const chestAt = { x: 0, y: 0, armed: true };
+const storySite = planSite(CHAPTER.map);
+const storyStep = () => clamp(Math.floor(save.story) || 0, 0, STORY.length);
+function playStory() { // from the menu, or on to the next scene
+  if (storyStep() >= STORY.length) { save.story = 0; persist(); }
+  const i = storyStep(); story = STORY[i];
+  nene.visible = true; chestOpen = 0; chestSpot = i === 2 ? 'deck' : null;
+  talk(story.lines.filter(l => !l.once || !save.storyPaid), i < STORY.length - 1 ? startDive : () => {
+    save.story = STORY.length;
+    if (!save.storyPaid) { save.coins += CHAPTER.reward; save.storyPaid = true; }
+    persist(); leaveStory();
+  });
+}
+function leaveStory() { state = 'harbour'; story = null; nene.visible = false; chestSpot = null; showHarbour(null); }
+const chestHome = () => { const w = storySite.marks.find(m => m.kind === 'wreck'); chestAt.x = w.x + 2; chestAt.y = seabedY(chestAt.x) + 0.1; chestAt.armed = true; };
+function dropChest() { // released from the bag: it lands on the floor here, or by the wreck again if this is too deep to reach
+  chestSpot = 'sea'; chestAt.x = D.x; chestAt.y = seabedY(D.x) + 0.1; chestAt.armed = false;
+  if (-chestAt.y > suitDepth() - 1) { chestHome(); toast('Sandık batık teknenin yanına kaydı'); }
+}
+function updateChest() {
+  if (chestSpot !== 'sea') return;
+  const d = Math.hypot(chestAt.x - D.x, chestAt.y + 0.4 - D.y);
+  if (d > 2.2) chestAt.armed = true;
+  if (d > 1.3 || !chestAt.armed) return;
+  chestAt.armed = false; // ask again only after he swims away and comes back
+  if (kg() + CHEST.kg > bagLimit() + 1e-6) { toast(`Sandık ${CHEST.kg} kg. Çantayı aç, birkaç balık bırak`); return; }
+  D.haul.push({ key: 'chest', t: CHEST, kg: CHEST.kg, val: 0, shiny: false, quest: true });
+  chestSpot = 'bag'; burst(D.x, D.y, 16, 0.6);
+  talk([
+    { who: 'Temel', text: 'Dedemin sandığı! Islak eşek gibi ağır.' },
+    { who: 'Temel', text: 'Dur hele. Üstüne bir zıpkın saplanmış, kırmızı ipli. Bu benim değil.' },
+    { text: "Ağır yük Temel'i yavaşlatır, daha çok hava harcatır ve dibe çeker. Tekneye dön." },
+  ], () => { state = 'dive'; });
+}
+const talking = { lines: [], i: 0, shown: 0, at: 0, then: null, shot: 'both' };
+const spoken = () => talking.lines[talking.i];
+const nod = (who, t) => (state === 'talk' && spoken()?.who === who && talking.shown < spoken().text.length ? Math.sin(t * 11) * 0.09 : 0);
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function talk(lines, then) {
+  Object.assign(talking, { lines: lines.map(l => ({ ...l, text: l.text.replace('{bag}', bagLimit()) })), i: -1, then });
+  state = 'talk'; releaseStick();
+  $('harbour').style.display = $('questMark').style.display = $('boatMark').style.display = 'none'; $('toast').style.opacity = 0;
+  $('talk').style.display = 'flex'; $('talkSkip').style.visibility = lines.length > 3 ? 'visible' : 'hidden';
+  nextLine(); $('talkNext').focus({ preventScroll: true });
+}
+function nextLine() {
+  if (++talking.i >= talking.lines.length) return endTalk();
+  const l = spoken(); talking.at = performance.now(); talking.shown = l.title || still ? l.text.length : 0;
+  talking.shot = l.shot || l.who || talking.shot; l.do?.();
+  $('talk').classList.toggle('title', !!l.title); $('talkSub').textContent = l.title ? l.text : '';
+  $('talkWho').textContent = l.who || ''; $('talkWho').className = l.who === 'Temel' ? 'temel' : ''; $('talkWho').style.display = l.who ? 'block' : 'none';
+  drawLine();
+}
+function drawLine() { // the untyped rest is laid out but hidden, so words never jump to the next line
+  const l = spoken(), el = $('talkText'), rest = document.createElement('span');
+  if (l.title) { el.textContent = l.title; return; }
+  rest.textContent = l.text.slice(talking.shown); el.replaceChildren(l.text.slice(0, talking.shown), rest);
+}
+function typeLine() {
+  const l = spoken(); if (state !== 'talk' || !l || talking.shown >= l.text.length) return;
+  const n = Math.min(l.text.length, Math.floor((performance.now() - talking.at) / 24));
+  if (n > talking.shown) { talking.shown = n; drawLine(); }
+}
+function tapTalk() { // the first tap finishes the line, the next one moves on
+  if (state !== 'talk') return;
+  if (talking.shown < spoken().text.length) { talking.shown = spoken().text.length; drawLine(); return; }
+  if (performance.now() - talking.at > 250) nextLine();
+}
+function endTalk() { $('talk').style.display = 'none'; const then = talking.then; talking.then = null; then?.(); }
+$('talk').addEventListener('click', tapTalk);
+$('talkSkip').addEventListener('click', e => { e.stopPropagation(); if (state === 'talk') endTalk(); });
+
 function startDive() {
-  Object.assign(D, { x: -1.9, y: -0.6, vx: 0, vy: 0, face: 1, air: tankMax(), haul: [], started: false, dashCd: 0, sting: 0, maxDepth: 0, time: 0 });
+  Object.assign(D, { x: -1.9, y: -0.6, vx: 0, vy: 0, face: 1, air: tankMax(), haul: [], started: false, sting: 0, maxDepth: 0, time: 0 });
   H.on = false; spear.visible = line.visible = false;
   const L = UP.lamp; lamp.distance = L.range[save.lamp]; lamp.angle = L.ang[save.lamp]; buildBeam(L.range[save.lamp], L.ang[save.lamp]);
-  buildSite(nextSite); resetWorld();
-  state = 'dive';
+  buildSite(story ? storySite : nextSite); resetWorld();
+  chestSpot = null; if (story === STORY[1]) { chestSpot = 'sea'; chestOpen = 0; chestHome(); }
+  state = 'dive'; diving = true; $('goal').style.display = story ? 'block' : 'none'; $('goal').textContent = story ? story.goal() : '';
   $('harbour').style.display = 'none';
-  for (const id of ['hud', 'dash', 'hint']) $(id).style.display = id === 'hud' ? 'block' : 'block';
+  for (const id of ['hud', 'shoot', 'hint']) $(id).style.display = id === 'hud' ? 'block' : 'block';
   $('hint').style.display = matchMedia('(pointer:coarse)').matches ? 'block' : 'none';
   setTimeout(() => { $('hint').style.display = 'none'; }, 6000);
   measureHud();
-  toast(`${site.name}. Bring the fish back to the boat rope`);
+  toast(story ? story.brief : `${site.name}. Balıkları teknenin ipine getir`);
 }
 function endDive(blackout) {
-  state = 'harbour';
-  for (const id of ['hud', 'dash', 'hint', 'stick', 'boatMark']) $(id).style.display = 'none';
+  state = 'harbour'; diving = false;
+  for (const id of ['hud', 'shoot', 'hint', 'stick', 'boatMark', 'questMark']) $(id).style.display = 'none';
   $('toast').style.opacity = 0; $('vig').style.opacity = 0; edgeWarn = lastEdge = 0; $('edgeL').style.opacity = $('edgeR').style.opacity = 0;
-  let kept = D.haul;
+  const haul = caught(D.haul), won = !!story && !blackout && story.done(D.haul); let kept = haul;
   if (blackout) {
-    const total = haulVal(D.haul), pool = [...D.haul].sort(() => Math.random() - 0.5); kept = [];
+    const total = haulVal(haul), pool = [...haul].sort(() => Math.random() - 0.5); kept = [];
     let v = 0; for (const f of pool) { if (v >= total / 2) break; kept.push(f); v += f.val; }
   }
-  setNextSite(newSeed()); // every dive goes to a new place
+  chestSpot = won && chestIn(D.haul) ? 'deck' : null;
+  if (story) { if (won) save.story = STORY.indexOf(story) + 1; } else setNextSite(newSeed()); // every free dive goes to a new place
   save.dives++; save.best = Math.max(save.best, Math.round(D.maxDepth)); persist();
-  showHarbour({ blackout, kept, lost: D.haul.length - kept.length });
+  showHarbour({ blackout, kept, lost: haul.length - kept.length, won });
 }
 
 // ---------- UI ----------
@@ -857,49 +1040,59 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 function shopHtml() {
   return Object.entries(UP).map(([k, u]) => {
     const lv = save[k], max = lv >= u.vals.length - 1, cost = max ? 0 : u.cost[lv + 1];
-    return `<div class="up"><div><b>${u.label}</b><span class="pips" aria-label="Level ${lv + 1} of ${u.vals.length}">${u.vals.map((_, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span><small>${esc(u.fmt(u.vals[lv]))}${max ? ' · maxed' : ' → ' + esc(u.fmt(u.vals[lv + 1]))}</small></div>
-      <button data-up="${k}" ${max || save.coins < cost ? 'disabled' : ''}>${max ? 'Max' : cost + ' c'}</button></div>`;
+    return `<div class="up"><div><b>${u.label}</b><span class="pips" aria-label="Seviye ${lv + 1} / ${u.vals.length}">${u.vals.map((_, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span><small>${esc(u.fmt(u.vals[lv]))}${max ? ' · son seviye' : ' → ' + esc(u.fmt(u.vals[lv + 1]))}</small></div>
+      <button data-up="${k}" ${max || save.coins < cost ? 'disabled' : ''}>${max ? 'Maks.' : cost + ' altın'}</button></div>`;
   }).join('');
 }
 function siteHtml(s) {
   const seen = s.marks.map(m => LANDMARKS[m.kind]).join(', ');
-  return `<div><b>${esc(s.name)}</b> <span class="sub">Map ${s.seed}</span><small>${s.label} down to ${s.depth} m, ${s.cover.label}</small><small>Plenty of ${esc(FISH[s.plenty].name)}${seen ? ' · ' + seen : ''}</small></div><button class="ghost" id="reroll">Change</button>`;
+  return `<div><b>${esc(s.name)}</b> <span class="sub">Harita ${s.seed}</span><small>${s.label}, en derin ${s.depth} m, ${s.cover.label}</small><small>${esc(FISH[s.plenty].name)} bol${seen ? ' · ' + seen : ''}</small></div><button class="ghost" id="reroll">Değiştir</button>`;
 }
 function showSite() {
   $('site').innerHTML = siteHtml(nextSite);
   $('reroll').addEventListener('click', () => { setNextSite(newSeed()); showSite(); $('reroll').focus(); });
 }
+const storyHtml = () => {
+  const i = storyStep(), over = i >= STORY.length;
+  return `<div class="up" style="margin-bottom:10px"><div><b>Hikâye: ${esc(CHAPTER.name)}</b><small>${over ? '1. bölüm bitti. Devamı gelecek' : i ? '1. bölüm, kaldığın yerden devam et' : '1. bölüm, iki kısa dalış'}</small></div><button id="story">${over ? 'Tekrar' : i ? 'Devam' : 'Oyna'}</button></div>`;
+};
 function showHarbour(res) {
   const card = $('harbourCard');
   let html;
   if (!res) {
-    html = `<h1>Pixel Fishing</h1><p class="sub">Prototype · Temel dives off a Black Sea village</p>
-      <details ${save.dives ? '' : 'open'}><summary>How to play</summary><ul class="how"><li>Drag on the lower left of the screen to swim (WASD or arrows on a keyboard).</li>
-      <li>Tap a fish to fire your harpoon (click on desktop). Space or the Dash button gives a burst of speed.</li>
-      <li>Every kg you carry slows you down and burns more air. Over 80% of your bag you start to sink.</li>
-      <li>Every dive goes to a new site. The harbour menu tells you what is down there, and Change picks a different one.</li>
-      <li>Your wetsuit sets how deep you can go. Upgrade it to reach deeper, richer water.</li>
-      <li>Get back to the boat's rope to bank the haul. Black out and you keep only half of it.</li></ul></details>`;
+    html = `<h1>Pixel Fishing</h1><p class="sub">Prototip · Temel, Karadeniz açıklarında dalıyor</p>
+      ${story ? '' : storyHtml()}
+      <details ${save.dives ? '' : 'open'}><summary>Nasıl oynanır</summary><ul class="how"><li>Yüzmek için ekranın sol altında parmağını sürükle (klavyede WASD ya da ok tuşları).</li>
+      <li>İşaretli balığa zıpkın atmak için Ateş düğmesine (ya da boşluk tuşuna) bas. Balığa dokunarak ya da tıklayarak kendin de nişan alabilirsin.</li>
+      <li>Denizanasına değersen yakar. Uzaktan zıpkınlayabilirsin ama çok az para eder.</li>
+      <li>Taşıdığın her kilo seni yavaşlatır ve daha çok hava harcatır. Çantanın %80'i dolunca batmaya başlarsın.</li>
+      <li>Her dalış yeni bir noktaya yapılır. Liman menüsü aşağıda ne olduğunu söyler, Değiştir düğmesi başka bir nokta seçer.</li>
+      <li>Ne kadar derine inebileceğini dalış elbisen belirler. Daha derin, daha bereketli sulara inmek için onu geliştir.</li>
+      <li>Avını kurtarmak için teknenin ipine dön. Bayılırsan avın yalnızca yarısı sende kalır.</li></ul></details>`;
   } else {
     const groups = {};
     for (const f of res.kept) { const gk = f.key + (f.shiny ? '*' : ''); const g = groups[gk] || (groups[gk] = { n: 0, kg: 0, val: 0, t: f.t, shiny: f.shiny }); g.n++; g.kg += f.kg; g.val += f.val; }
-    const rows = Object.values(groups).map(g => `<tr><td>${g.n} × ${g.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(g))} <span class="sub">(${esc(g.t.en)})</span></td><td class="n">${g.kg.toFixed(1)} kg</td><td class="n coins">${g.val} c</td></tr>`).join('');
+    const rows = Object.values(groups).map(g => `<tr><td>${g.n} × ${g.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(g))}</td><td class="n">${num(g.kg)} kg</td><td class="n coins">${g.val} altın</td></tr>`).join('');
     const total = haulVal(res.kept);
-    html = `<h2>${res.blackout ? 'Temel blacked out' : 'Temel is back on the boat'}</h2>
-      <p class="sub">${res.blackout ? `The crew pulled Temel up. ${res.lost} fish slipped away, you kept half the haul by value.` : `Max depth ${Math.round(D.maxDepth)} m · ${Math.round(D.time)} s underwater`}</p>
-      ${rows ? `<table>${rows}<tr><td><b>Total</b></td><td></td><td class="n coins">${total} c</td></tr></table>` : '<p>No fish this time.</p>'}`;
-    if (total > 0) { save.coins += total; persist(); html += `<p>Sold at the harbour for <span class="coins">${total} c</span>.</p>`; }
+    html = `<h2>${res.blackout ? 'Temel bayıldı' : 'Temel tekneye döndü'}</h2>
+      <p class="sub">${res.blackout ? `Temel'i yukarı çektiler. ${res.lost} av elden kaçtı, avın değerinin yarısı sende kaldı.` : `En derin ${Math.round(D.maxDepth)} m · su altında ${Math.round(D.time)} sn`}</p>
+      ${rows ? `<table>${rows}<tr><td><b>Toplam</b></td><td></td><td class="n coins">${total} altın</td></tr></table>` : '<p>Bu sefer bir şey yakalanmadı.</p>'}`;
+    if (total > 0) { save.coins += total; persist(); html += `<p>Limanda satıldı: <span class="coins">${total} altın</span></p>`; }
   }
-  card.innerHTML = html + `<h2 style="margin-top:14px">Next dive site</h2><div class="up" id="site"></div><h2 style="margin-top:14px">Gear <span class="coins" style="float:right">${save.coins} c</span></h2>${shopHtml()}
-    <p class="sub">Best depth ${save.best} m · ${save.dives} ${save.dives === 1 ? 'dive' : 'dives'}</p>
-    <div class="actions"><button id="go">${save.dives ? 'Dive again' : 'Start diving'}</button></div>`;
-  showSite();
+  const won = !!story && storyStep() > STORY.indexOf(story); // this scene's goal is met, the next scene is waiting
+  const next = !story ? '<h2 style="margin-top:14px">Sıradaki dalış noktası</h2><div class="up" id="site"></div>'
+    : `<h2 style="margin-top:14px">Hikâye görevi</h2><p>${won ? 'Tamamlandı' : 'Henüz olmadı'}: ${esc(story.brief)}.</p>`;
+  card.innerHTML = html + `${next}<h2 style="margin-top:14px">Ekipman <span class="coins" style="float:right">${save.coins} altın</span></h2>${shopHtml()}
+    <p class="sub">En derin dalış ${save.best} m · ${save.dives} dalış</p>
+    <div class="actions">${story ? '<button class="ghost" id="leave">Hikâyeden çık</button>' : ''}<button id="go">${story ? (won ? 'Hikâyeye devam' : 'Tekrar dene') : 'Serbest dalış'}</button></div>`;
+  if (!story) showSite();
+  $('story')?.addEventListener('click', playStory); $('leave')?.addEventListener('click', leaveStory);
   $('harbour').style.display = 'flex';
   card.querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.up, u = UP[k], cost = u.cost[save[k] + 1];
     if (save.coins >= cost) { save.coins -= cost; save[k]++; persist(); refreshShop(); }
   }));
-  $('go').addEventListener('click', startDive);
+  $('go').addEventListener('click', won ? playStory : startDive);
 }
 function refreshShop() { const c = $('harbourCard'), y = c.scrollTop; showHarbour(null); c.scrollTop = y; }
 function showBag() {
@@ -908,10 +1101,10 @@ function showBag() {
   const card = $('bagCard');
   const render = () => {
     D.haul.sort((a, b) => b.val - a.val || b.kg - a.kg); // most valuable first, heavier first on ties
-    const rows = D.haul.map((f, i) => `<tr><td>${f.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(f))} <span class="sub">(${esc(f.t.en)})</span></td><td class="n">${fmtKg(f.kg)}</td><td class="n coins">${f.val} c</td><td class="n"><button class="ghost" data-rel="${i}">Release</button></td></tr>`).join('');
-    card.innerHTML = `<h2>Bag · ${kg().toFixed(1)} / ${bagLimit()} kg</h2><p class="sub">Sorted by price, most valuable first. Release a fish to free up weight. The dive is paused.</p>
-      ${rows ? `<table>${rows}</table>` : '<p>Empty.</p>'}<div class="actions"><button id="closeBag">Back to the dive</button></div>`;
-    card.querySelectorAll('[data-rel]').forEach(b => b.addEventListener('click', () => { D.haul.splice(+b.dataset.rel, 1); render(); }));
+    const rows = D.haul.map((f, i) => `<tr><td>${f.shiny ? '<span class="coins">★</span> ' : ''}${esc(fishName(f))}${f.t.note ? ` <span class="sub">(${esc(f.t.note)})</span>` : ''}</td><td class="n">${fmtKg(f.kg)}</td><td class="n coins">${f.val} altın</td><td class="n"><button class="ghost" data-rel="${i}">Bırak</button></td></tr>`).join('');
+    card.innerHTML = `<h2>Çanta · ${num(kg())} / ${bagLimit()} kg</h2><p class="sub">Fiyata göre sıralı, en değerlisi üstte. Yükünü hafifletmek için avını bırakabilirsin. Dalış duraklatıldı.</p>
+      ${rows ? `<table>${rows}</table>` : '<p>Boş.</p>'}<div class="actions"><button id="closeBag">Dalışa dön</button></div>`;
+    card.querySelectorAll('[data-rel]').forEach(b => b.addEventListener('click', () => { if (D.haul.splice(+b.dataset.rel, 1)[0].quest) dropChest(); render(); }));
     $('closeBag').addEventListener('click', () => { $('bag').style.display = 'none'; state = 'dive'; });
   };
   render();
@@ -946,12 +1139,14 @@ addEventListener('pointermove', e => {
   input.x = dx / R; input.y = -dy / R;
   $('knob').style.transform = `translate(${dx}px,${dy}px)`;
 });
-const endStick = e => { if (e.pointerId !== stick.id) return; stick.id = null; input.x = input.y = 0; $('stick').style.display = 'none'; $('knob').style.transform = ''; };
+const releaseStick = () => { stick.id = null; input.x = input.y = 0; $('stick').style.display = 'none'; $('knob').style.transform = ''; };
+const endStick = e => { if (e.pointerId === stick.id) releaseStick(); };
 addEventListener('pointerup', endStick); addEventListener('pointercancel', endStick);
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') { dash(); e.preventDefault(); } if (e.code === 'KeyB' || e.code === 'Tab') { e.preventDefault(); state === 'dive' ? showBag() : null; } });
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') { if (!e.repeat) shoot(); if (state === 'dive') e.preventDefault(); } if (e.code === 'KeyB' || e.code === 'Tab') { e.preventDefault(); state === 'dive' ? showBag() : null; } });
 addEventListener('keyup', e => { keys[e.code] = false; });
-$('dash').addEventListener('pointerdown', e => { e.stopPropagation(); dash(); });
+$('shoot').addEventListener('pointerdown', e => { e.stopPropagation(); shoot(); });
 
+const SPEAR_SPEED = 26;
 function fire(tx, ty) {
   if (H.on || H.reload > 0) return;
   let dx = tx - D.x, dy = ty - D.y; const m = Math.hypot(dx, dy);
@@ -960,11 +1155,39 @@ function fire(tx, ty) {
   Object.assign(H, { on: true, back: false, x: D.x + dx * 0.6, y: D.y + dy * 0.6, dx, dy, dist: 0 });
   spear.visible = line.visible = true; ringFlash = 1;
 }
-function dash() {
-  if (state !== 'dive' || D.dashCd > 0) return;
-  const m = Math.hypot(input.x, input.y) || 1, dx = input.x ? input.x / m : D.face, dy = input.y / m;
-  const mul = loadTier().speed;
-  D.vx += dx * 9 * mul; D.vy += dy * 9 * mul; D.air -= 2; D.dashCd = 1.2; burst(D.x - dx * 0.8, D.y - dy * 0.8, 10, 0.35);
+// Which way Temel is heading: the stick or keys, or the side he faces when he drifts
+function heading() {
+  let x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || input.x, y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) || input.y;
+  const m = Math.hypot(x, y);
+  return m > 0.1 ? { x: x / m, y: y / m } : { x: D.face, y: 0 };
+}
+// The fish the Shoot button will fire at: near, preferably ahead, in range and on screen, not hidden by darkness or the sea floor
+let target = null;
+const aimPt = new THREE.Vector3();
+function leadPoint(f) { // aim where the fish will be when the spear gets there
+  const s = Math.hypot(f.x - D.x, f.y - D.y) / SPEAR_SPEED;
+  return { x: f.x + f.vx * s, y: f.y + f.vy * s };
+}
+function clearShot(p) {
+  const dist = Math.hypot(p.x - D.x, p.y - D.y);
+  for (let s = 0.6; s < dist - 0.4; s += 0.5) if (D.y + (p.y - D.y) * s / dist < seabedY(D.x + (p.x - D.x) * s / dist)) return false;
+  return true;
+}
+function pickTarget() {
+  const h = heading(); let best = null, bestScore = Infinity;
+  for (const f of fishes) {
+    const p = leadPoint(f), dx = p.x - D.x, dy = p.y - D.y, dist = Math.hypot(dx, dy);
+    if (dist > harpoonRange() || !f.seen) continue;
+    aimPt.set(f.x, f.y, 0).project(camera); if (Math.abs(aimPt.x) > 1 || Math.abs(aimPt.y) > 1) continue;
+    const score = dist * (1.6 - 0.6 * (dx * h.x + dy * h.y) / (dist || 1)) * (f === target ? 0.8 : 1); // stick to the marked fish unless another is clearly better
+    if (score < bestScore && clearShot(p)) { best = f; bestScore = score; }
+  }
+  return best;
+}
+function shoot() {
+  if (state !== 'dive') return;
+  const h = heading(), p = target ? leadPoint(target) : { x: D.x + h.x * 5, y: D.y + h.y * 5 };
+  fire(p.x, p.y);
 }
 function loadTier() {
   const l = kg() / bagLimit();
@@ -985,7 +1208,7 @@ function update(dt, t) {
   D.vx += (tvx - D.vx) * k; D.vy += (tvy - D.vy) * k;
   const x0 = D.x; D.x = clamp(D.x + D.vx * dt, -SEA_X, SEA_X);
   edgeWarn = D.x < -SEA_X + 3 ? -1 : D.x > SEA_X - 3 ? 1 : 0;
-  if (edgeWarn && !lastEdge) toast(edgeWarn < 0 ? 'The shore. The map ends here' : "Fishermen's net. The map ends here");
+  if (edgeWarn && !lastEdge) toast(edgeWarn < 0 ? 'Kıyıya geldin. Harita burada bitiyor' : 'Balıkçı ağları. Harita burada bitiyor');
   lastEdge = edgeWarn;
   D.y += D.vy * dt;
   let floor = seabedY(D.x) + 0.5;
@@ -995,11 +1218,11 @@ function update(dt, t) {
   if (D.y < floor) { D.y = floor; D.vy = Math.max(0, D.vy); }
   // the wetsuit sets how deep Temel can go: below its rating the pressure pushes back up
   const lim = -suitDepth();
-  if (D.y < lim) { D.y = lim; D.vy = Math.max(0.5, D.vy); if (!pressureWarned) { toast(`Pressure! ${UP.suit.vals[save.suit]} is rated to ${suitDepth()} m`); pressureWarned = 1.5; } }
+  if (D.y < lim) { D.y = lim; D.vy = Math.max(0.5, D.vy); if (!pressureWarned) { toast(`Basınç! ${UP.suit.vals[save.suit]} en fazla ${suitDepth()} metreye dayanır`); pressureWarned = 1.5; } }
   pressureWarned = Math.max(0, pressureWarned - dt);
   if (D.y > -0.35) { D.y = -0.35; D.vy = Math.min(0, D.vy); }
   if (Math.abs(ix) > 0.1 && !H.on) D.face = ix < 0 ? -1 : 1;
-  D.dashCd = Math.max(0, D.dashCd - dt); D.sting = Math.max(0, D.sting - dt); H.reload = Math.max(0, H.reload - dt);
+  D.sting = Math.max(0, D.sting - dt); H.reload = Math.max(0, H.reload - dt);
   const depth = -D.y; D.maxDepth = Math.max(D.maxDepth, depth);
   if (depth > 2.5) D.started = true;
   if (depth < 0.8) D.air = Math.min(tankMax(), D.air + 25 * dt);
@@ -1007,12 +1230,14 @@ function update(dt, t) {
   if (D.started && depth < 1.3 && Math.abs(D.x + 1.9) < 2.6) return endDive(false);
   if (D.air <= 0) return endDive(true);
 
+  updateChest();
+
   // harpoon
   if (H.on) {
     if (!H.back) {
-      const s = 26 * dt; H.x += H.dx * s; H.y += H.dy * s; H.dist += s;
-      for (const f of fishes) {
-        if (Math.hypot(f.x - H.x, f.y - H.y) < f.t.len * f.size * 0.55 + 0.3) { hitFish(f); H.back = true; break; }
+      const s = SPEAR_SPEED * dt; H.x += H.dx * s; H.y += H.dy * s; H.dist += s;
+      for (const f of [...fishes, ...jellies]) {
+        if (Math.hypot(f.x - H.x, f.y - H.y) < f.t.len * f.size * 0.55 + 0.3) { hitCatch(f); H.back = true; break; }
       }
       if (H.dist > harpoonRange() || H.y > 0 || H.y < seabedY(H.x)) H.back = true;
     } else {
@@ -1047,22 +1272,28 @@ function update(dt, t) {
   for (const j of jellies) {
     j.y += Math.sin(t * 0.8 + j.ph) * 0.4 * dt; j.x += Math.cos(t * 0.3 + j.ph) * 0.2 * dt;
     j.y = Math.max(j.y, seabedY(j.x) + 1.2);
-    j.m.position.set(j.x, j.y, 0); j.m.scale.y = 0.8 + Math.sin(t * 3 + j.ph) * 0.15; j.m.scale.x = j.m.scale.z = 1 - Math.sin(t * 3 + j.ph) * 0.08;
+    const pulse = Math.sin(t * 3 + j.ph), w = j.size * (1 - pulse * 0.08);
+    j.mesh.position.set(j.x, j.y, 0); j.mesh.scale.set(w, j.size * (0.8 + pulse * 0.15), w);
     j.arms.forEach((a, i) => { a.rotation.z = Math.sin(t * 2.2 + j.ph + i * 0.8) * 0.25; });
     if (!D.sting && Math.hypot(j.x - D.x, j.y - D.y) < 0.9) {
       D.air -= 8; D.sting = 1.5; const dx = D.x - j.x, dy = D.y - j.y, m = Math.hypot(dx, dy) || 1;
-      D.vx = dx / m * 7; D.vy = dy / m * 7; toast('Stung! −8 s air');
+      D.vx = dx / m * 7; D.vy = dy / m * 7; toast('Denizanası yaktı! −8 sn hava');
     }
   }
 }
-function hitFish(f) {
+function hitCatch(f) {
   f.hp--; burst(f.x, f.y, 8, 0.3);
-  if (f.hp > 0) { f.stun = 1.4; toast(`${f.t.name} is stunned, hit it again`); return; }
-  if (kg() + f.kg > bagLimit() + 1e-6) { f.hp = f.t.hp; f.stun = 0; toast('Too heavy! Open the bag to release a fish'); return; }
+  if (f.hp > 0) { f.stun = 1.4; toast(`${f.t.name} sersemledi, bir daha vur`); return; }
+  if (kg() + f.kg > bagLimit() + 1e-6) { f.hp = f.t.hp; f.stun = 0; toast('Çok ağır! Çantayı aç, bir şeyler bırak'); return; }
   D.haul.push({ key: f.key, t: f.t, kg: f.kg, val: f.val, shiny: f.shiny });
-  scene.remove(f.mesh); fishes.splice(fishes.indexOf(f), 1);
-  toast(`${f.shiny ? '★ ' : '+ '}${fishName(f)} · ${fmtKg(f.kg)} · ${f.val} c`);
-  setTimeout(() => { if (state === 'dive' || state === 'bag') spawnFish(f.key, true); }, 4000);
+  const jelly = f.t === JELLY, list = jelly ? jellies : fishes;
+  scene.remove(f.mesh); list.splice(list.indexOf(f), 1);
+  toast(`${f.shiny ? '★ ' : '+ '}${fishName(f)} · ${fmtKg(f.kg)} · ${f.val} altın`);
+  setTimeout(() => {
+    if (state !== 'dive' && state !== 'bag') return;
+    if (!jelly) spawnFish(f.key, true);
+    else if (jellies.length < JELLY.count) spawnJelly(true); // never more than the usual number of stingers
+  }, 4000);
 }
 
 // ---------- Bubbles ----------
@@ -1082,9 +1313,11 @@ function moveBubbles(dt, t) {
 
 // ---------- Visuals ----------
 const fogCol = new THREE.Color(), camPos = new THREE.Vector3(-0.9, 1.3, 20);
-let menuShift = 1;
+const shift = { x: 0, y: 0 };
+// camera positions for story scenes on the boat, as [x, y, z in landscape, z in portrait]
+const SHOTS = { both: [-2.6, 1.5, 8, 11.5], Nene: [-1.5, 1.95, 5, 6], Temel: [-4.1, 0.85, 5, 5.5], chest: [-1.85, 1.6, 4.5, 6] };
 function visuals(dt, t) {
-  const inDive = state !== 'harbour';
+  const inDive = diving; typeLine();
   uTime.value = t; moveBubbles(dt, t);
   for (const c of clouds) { c.position.x += dt * 0.25; if (c.position.x > 62) c.position.x -= 116; }
   const fx = inDive ? D.x : -4.4, fy = inDive ? D.y : 0; // between dives Temel floats next to the boat
@@ -1092,13 +1325,22 @@ function visuals(dt, t) {
   poseDiver(dt, t, inDive, fx, fy);
   swayKelp(t);
   boat.position.set(0, Math.sin(t * 1.2) * 0.12, 0); boat.rotation.z = Math.sin(t * 0.9) * 0.03;
+  neneHead.rotation.z = nod('Nene', t);
+  chest.visible = !!chestSpot; chestLid.rotation.x += (-chestOpen * 1.9 - chestLid.rotation.x) * Math.min(1, dt * 3);
+  if (chestSpot === 'sea') chest.position.set(chestAt.x, chestAt.y, -0.2);
+  else if (chestSpot === 'bag') chest.position.set(D.x - D.face * 0.3, Math.max(D.y - 1.45, seabedY(D.x)), 0.1); // slung under him
+  else chest.position.set(-2.05, boat.position.y + 0.98, 0.55);
+  chest.rotation.set(0, chestSpot === 'deck' ? -0.3 : 0.25, chestSpot === 'sea' ? 0.12 : 0); chest.scale.setScalar(chestSpot === 'sea' ? 1.15 : 0.85);
   // camera
-  const portrait = camera.aspect < 1, ty = inDive ? Math.min(fy + 0.5, -0.5) : 1.3, tz = inDive ? (portrait ? 19 : 13) : (portrait ? 22 : 14);
-  camPos.x += ((inDive ? fx : -0.9) - camPos.x) * Math.min(1, dt * 3.5); camPos.y += (ty - camPos.y) * Math.min(1, dt * 3.5); camPos.z += (tz - camPos.z) * Math.min(1, dt * 2);
+  const portrait = camera.aspect < 1, shot = state === 'talk' && !inDive ? SHOTS[talking.shot] : null;
+  const tx = inDive ? fx : shot ? shot[0] : -0.9, ty = inDive ? Math.min(fy + 0.5, -0.5) : shot ? shot[1] : 1.3, tz = shot ? shot[portrait ? 3 : 2] : inDive ? (portrait ? 19 : 13) : (portrait ? 22 : 14);
+  camPos.x += (tx - camPos.x) * Math.min(1, dt * 3.5); camPos.y += (ty - camPos.y) * Math.min(1, dt * 3.5); camPos.z += (tz - camPos.z) * Math.min(1, dt * 2);
   camera.position.copy(camPos); camera.lookAt(camPos.x, camPos.y - (inDive ? 0.6 : 0), 0);
   // slide the picture so the boat sits in the part of the screen the harbour menu leaves free
-  menuShift += ((inDive ? 0 : 1) - menuShift) * Math.min(1, dt * 3.5);
-  if (menuShift > 0.002) { const W = innerWidth, Hh = innerHeight; camera.setViewOffset(W, Hh, portrait ? 0 : 0.25 * W * menuShift, portrait ? 0.24 * Hh * menuShift : 0, W, Hh); } else if (camera.view?.enabled) camera.clearViewOffset();
+  // (and clear of the text box during a story scene)
+  const sk = Math.min(1, dt * 3.5);
+  shift.x += ((inDive || shot || portrait ? 0 : 0.25) - shift.x) * sk; shift.y += ((inDive ? 0 : shot ? (portrait ? 0.13 : 0.2) : portrait ? 0.24 : 0) - shift.y) * sk;
+  if (shift.x + shift.y > 0.002) { const W = innerWidth, Hh = innerHeight; camera.setViewOffset(W, Hh, shift.x * W, shift.y * Hh, W, Hh); } else if (camera.view?.enabled) camera.clearViewOffset();
   // depth lighting
   const d = clamp(-fy / 100, 0, 1);
   const camUnder = camera.position.y < 0;
@@ -1138,7 +1380,11 @@ function visuals(dt, t) {
   ringFlash = Math.max(0, ringFlash - dt * 1.5);
   ringMat.opacity = inDive ? 0.2 + ringFlash * 0.4 : 0;
   limitLine.position.set(fx, -suitDepth(), 0.1); limitLine.visible = inDive && -fy > suitDepth() - 12;
-  if (inDive) hud();
+  target = state === 'dive' ? pickTarget() : null;
+  reticle.visible = !!target && !H.on;
+  if (target) { reticle.position.set(target.x, target.y, 0.6); reticle.scale.setScalar(target.t.len * target.size + 0.5); }
+  $('shoot').classList.toggle('wait', H.on || H.reload > 0);
+  if (state === 'dive' || state === 'bag') hud();
 }
 // Fish inside the lamp cone glow, so the lamp always reveals them even where scene lighting is near zero
 function revealFish(fx, fy, dark) {
@@ -1152,36 +1398,38 @@ function revealFish(fx, fy, dark) {
       if (cos > Math.cos(ang) || dist < 1.6) k = dark * (1 - dist / range) * 0.8;
     }
     m.emissive.copy(f.mesh.userData.base).multiplyScalar(k);
+    f.seen = dark < 0.7 || k > 0.02 || f.shiny;
     if (f.shiny) { const g = 0.45 + Math.sin(performance.now() / 180 + f.wob) * 0.25; m.emissive.r += GOLD.r * g; m.emissive.g += GOLD.g * g; m.emissive.b += GOLD.b * g; }
   }
 }
-const boatPt = new THREE.Vector3();
+const markPt = new THREE.Vector3();
 let hudBottom = 130;
-const measureHud = () => { hudBottom = $('bagBtn').getBoundingClientRect().bottom || hudBottom; };
+const measureHud = () => { hudBottom = Math.max($('bagBtn').getBoundingClientRect().bottom, $('goal').getBoundingClientRect().bottom) || hudBottom; $('toast').style.top = `max(22%, ${Math.round(hudBottom + 12)}px)`; };
 addEventListener('resize', measureHud);
-function boatMarker() {
-  const el = $('boatMark'), depth = -D.y;
-  if (depth < 4) { el.style.display = 'none'; return; }
-  boatPt.set(-1.9, 0.6, 0).project(camera);
+// an arrow on a place in the world, or at the edge of the screen pointing to it
+function marker(id, show, x, y, label, restAngle) {
+  const el = $(id + 'Mark'); if (!show) { el.style.display = 'none'; return; }
+  markPt.set(x, y, 0).project(camera);
   const W = innerWidth, Hh = innerHeight, m = 44;
   const top = hudBottom + 34; // keep clear of the gauges and the Bag button
-  let sx = (boatPt.x + 1) / 2 * W, sy = (1 - boatPt.y) / 2 * Hh;
+  let sx = (markPt.x + 1) / 2 * W, sy = (1 - markPt.y) / 2 * Hh;
   const off = sx < m || sx > W - m || sy < top || sy > Hh - m;
   sx = clamp(sx, m, W - m); sy = clamp(sy, top, Hh - m);
-  const ang = Math.atan2(sy - Hh / 2, sx - W / 2);
   el.style.display = 'flex'; el.style.left = sx + 'px'; el.style.top = sy + 'px';
-  $('boatArrow').style.transform = `rotate(${off ? ang : -Math.PI / 2}rad)`;
-  $('boatDist').textContent = 'Boat ' + Math.round(Math.hypot(D.x + 1.9, D.y)) + ' m';
+  $(id + 'Arrow').style.transform = `rotate(${off ? Math.atan2(sy - Hh / 2, sx - W / 2) : restAngle}rad)`;
+  $(id + 'Dist').textContent = `${label} ${Math.round(Math.hypot(D.x - x, D.y - y))} m`;
 }
 function hud() {
-  boatMarker();
+  marker('boat', D.y < -4, -1.9, 0.6, 'Tekne', -Math.PI / 2);
+  marker('quest', chestSpot === 'sea', chestAt.x, chestAt.y + 2.2, 'Sandık', Math.PI / 2);
+  if (story) $('goal').textContent = story.goal();
   const am = tankMax(), a = clamp(D.air / am, 0, 1), w = kg(), lim = bagLimit();
   const ai = $('airBar').firstElementChild; ai.style.width = a * 100 + '%'; ai.style.background = a < 0.2 ? 'var(--coral)' : 'var(--air)';
-  $('airTxt').textContent = Math.max(0, Math.ceil(D.air)) + ' s';
+  $('airTxt').textContent = Math.max(0, Math.ceil(D.air)) + ' sn';
   const wi = $('kgBar').firstElementChild; wi.style.width = clamp(w / lim, 0, 1) * 100 + '%'; wi.style.background = w / lim >= 0.8 ? 'var(--coral)' : 'var(--brass)';
-  $('kgTxt').textContent = `${w.toFixed(1)} / ${lim} kg`;
+  $('kgTxt').textContent = `${num(w)} / ${lim} kg`;
   $('depthTxt').textContent = Math.round(-D.y) + ' m';
-  $('haulTxt').textContent = haulVal(D.haul) + ' c';
+  $('haulTxt').textContent = haulVal(D.haul) + ' altın';
   $('edgeL').style.opacity = edgeWarn < 0 ? 1 : 0; $('edgeR').style.opacity = edgeWarn > 0 ? 1 : 0;
   $('vig').style.opacity = a < 0.2 ? 0.4 + Math.sin(performance.now() / 160) * 0.3 : 0;
 }
